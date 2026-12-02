@@ -1,17 +1,32 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class MainMenuManager : MonoBehaviour
 {
     [Header("UI Panels")]
     public GameObject panelCredit;
-    public GameObject panelSettings; // Wadah baru untuk panel Settings
+    public GameObject panelSettings;
+
+    [Header("Tombol Continue (Opsional)")]
+    public Button continueButton;
 
     private void Start()
     {
-        // Memastikan kedua pop-up tertutup otomatis saat game baru mulai
+        Time.timeScale = 1f;
+        SaveManager.isContinuingGame = false;
+
         if (panelCredit != null) panelCredit.SetActive(false);
         if (panelSettings != null) panelSettings.SetActive(false);
+
+        if (continueButton != null)
+        {
+            bool hasSave = SaveManager.Instance != null
+                ? SaveManager.Instance.HasSaveData()
+                : PlayerPrefs.GetInt("DND_HasSave", 0) == 1;
+
+            continueButton.interactable = hasSave;
+        }
     }
 
     // ================= BAGIAN CREDIT =================
@@ -39,11 +54,34 @@ public class MainMenuManager : MonoBehaviour
     // ================= BAGIAN GAMEPLAY =================
     public void PlayGame()
     {
+        if (SaveManager.Instance != null)
+        {
+            SaveManager.Instance.ResetSaveData();
+        }
+        else
+        {
+            PlayerPrefs.DeleteKey("DND_HasSave");
+            PlayerPrefs.DeleteKey("DND_SavedWeek");
+            PlayerPrefs.Save();
+            SaveManager.isContinuingGame = false;
+        }
+
         SceneManager.LoadScene("Gameplay");
     }
 
     public void ContinueGame()
     {
+        bool hasSave = SaveManager.Instance != null
+            ? SaveManager.Instance.HasSaveData()
+            : PlayerPrefs.GetInt("DND_HasSave", 0) == 1;
+
+        if (!hasSave)
+        {
+            Debug.Log("[MainMenuManager] Belum ada data permainan yang tersimpan!");
+            return;
+        }
+
+        SaveManager.isContinuingGame = true;
         SceneManager.LoadScene("Gameplay");
     }
 }

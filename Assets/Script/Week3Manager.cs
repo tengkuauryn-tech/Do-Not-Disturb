@@ -48,9 +48,11 @@ public class Week3Manager : MonoBehaviour
 
     [Header("Option C & Interlude Assets")]
     public Image blackOverlay;            
+    public TMP_Text weekTitleText;
 
-    [Header("Audio SFX")]
-    public AudioSource sfxSource;
+    [Header("Audio Week 3")]
+    public AudioClip week3BgmClip;
+    public AudioClip week3AmbienceClip;
     public AudioClip messageSFX;
     public AudioClip beepSFX;
 
@@ -70,6 +72,15 @@ public class Week3Manager : MonoBehaviour
 
     public void StartWeek3()
     {
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(3);
+
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(week3BgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(week3AmbienceClip);
+        }
+
         if (week3Section != null) week3Section.SetActive(true);
 
         Week1Manager w1 = FindFirstObjectByType<Week1Manager>(FindObjectsInactive.Include);
@@ -87,8 +98,8 @@ public class Week3Manager : MonoBehaviour
             invisibleTapButton.onClick.AddListener(OnUserTap);
         }
 
-        // Setup DND Awal (Mati)
         isDndActive = false;
+        if (dndToggleButton != null) dndToggleButton.interactable = true;
         if (dndToggleImage != null && dndOffSprite != null) 
         {
             dndToggleImage.sprite = dndOffSprite;
@@ -97,11 +108,6 @@ public class Week3Manager : MonoBehaviour
             dndToggleImage.color = c;
         }
         if (dndStatusIcon != null) dndStatusIcon.SetActive(false);
-        if (blackOverlay != null) 
-        {
-            blackOverlay.gameObject.SetActive(false);
-            blackOverlay.color = new Color(blackOverlay.color.r, blackOverlay.color.g, blackOverlay.color.b, 0f);
-        }
 
         if (bgKamar) bgKamar.SetActive(true);
         if (bgLaptop) bgLaptop.SetActive(false);
@@ -126,9 +132,47 @@ public class Week3Manager : MonoBehaviour
         userTapped = false;
         isTyping = false;
 
-        // --- TAHAP 1: KAMAR KOS & DIALOG AWAL ---
+        if (blackOverlay != null)
+        {
+            blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
+            blackOverlay.color = new Color(0f, 0f, 0f, 1f);
+        }
+        if (weekTitleText != null)
+        {
+            weekTitleText.gameObject.SetActive(true);
+            weekTitleText.transform.SetAsLastSibling();
+            weekTitleText.text = "Week 3 - Mid-Semester Pressure";
+            weekTitleText.color = new Color(1f, 1f, 1f, 0f);
+
+            for (float t = 0; t < 0.6f; t += Time.deltaTime)
+            {
+                weekTitleText.color = new Color(1f, 1f, 1f, t / 0.6f);
+                yield return null;
+            }
+            weekTitleText.color = new Color(1f, 1f, 1f, 1f);
+        }
+
+        yield return new WaitForSeconds(1.8f);
+
+        if (weekTitleText != null)
+        {
+            for (float t = 0; t < 0.5f; t += Time.deltaTime)
+            {
+                weekTitleText.color = new Color(1f, 1f, 1f, 1f - (t / 0.5f));
+                yield return null;
+            }
+            weekTitleText.gameObject.SetActive(false);
+        }
+
+        if (blackOverlay != null)
+        {
+            yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 0.8f));
+            blackOverlay.gameObject.SetActive(false);
+        }
+
         if (bgKamar) bgKamar.SetActive(true);
-        yield return new WaitForSeconds(1.5f); 
+        yield return new WaitForSeconds(1.0f); 
         
         yield return StartCoroutine(PlayDialog("Kirana", "Udah tiga minggu aja ya kuliah."));
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false); 
@@ -136,7 +180,6 @@ public class Week3Manager : MonoBehaviour
 
         yield return new WaitForSeconds(0.6f); 
 
-        // --- TAHAP 2: PINDAH KE LAPTOP & SAMBUNGAN DIALOG ---
         if (bgKamar) bgKamar.SetActive(false);
         if (bgLaptop) bgLaptop.SetActive(true);
         
@@ -147,11 +190,11 @@ public class Week3Manager : MonoBehaviour
         
         yield return new WaitForSeconds(1.0f); 
 
-        // --- TAHAP 3: LAYAR NOTIF GETAR & DIALOG NGEDUMEL ---
         if (bgLaptop) bgLaptop.SetActive(false);
         if (bgNotifHP) 
         {
             bgNotifHP.SetActive(true);
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("notif week 3,6, 7D");
             yield return StartCoroutine(ShakeEffect(bgNotifHP, 0.4f, 15f)); 
         }
         
@@ -162,7 +205,6 @@ public class Week3Manager : MonoBehaviour
         
         yield return new WaitForSeconds(0.5f);
 
-        // --- TAHAP 4: BUKA HP & CHAT TARA ---
         if (bgNotifHP) bgNotifHP.SetActive(false);
         if (bgLaptop) bgLaptop.SetActive(true); 
 
@@ -170,6 +212,7 @@ public class Week3Manager : MonoBehaviour
 
         if (phoneUI) 
         {
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("buka_chat");
             yield return StartCoroutine(FadeInUI(phoneUI, 0.7f));
         }
         
@@ -177,23 +220,16 @@ public class Week3Manager : MonoBehaviour
 
         if (chatContainer != null)
         {
-            foreach (Transform child in chatContainer)
-            {
-                Destroy(child.gameObject);
-            }
+            foreach (Transform child in chatContainer) Destroy(child.gameObject);
         }
 
         yield return StartCoroutine(SpawnAndTypeChat("Kir bagian makalah bab 2 bisa bantu selesain ga buat malem ini?", false));
 
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-        // --- TAHAP 5: MUNCULKAN PANEL PILIHAN DINAMIS VIA CODING ---
         SetupDynamicChoices();
     }
 
-    // ==========================================
-    // DYNAMIC CHOICES SETUP (TANPA GAP KOSONG)
-    // ==========================================
     private void SetupDynamicChoices()
     {
         if (choicePanelWeek3 != null)
@@ -205,7 +241,6 @@ public class Week3Manager : MonoBehaviour
 
         if (optionCanvasGroups != null && optionCanvasGroups.Length >= 4)
         {
-            // Slot 0: Tombol DND (Siapkan untuk fade-in)
             if (optionCanvasGroups[0] != null)
             {
                 optionCanvasGroups[0].gameObject.SetActive(true);
@@ -219,29 +254,14 @@ public class Week3Manager : MonoBehaviour
 
             if (Week2Manager.isPathDistant)
             {
-                // PATH DISTANT:
-                // Slot 1 -> Ambil Alih Tugas
                 SetButtonContent(btn1, "A. Ambil alih tugas Tara", OnSelectOption3A);
-
-                // Slot 2 -> Abaikan Pesan (Pilihan C dipindah ke Slot 2)
                 SetButtonContent(btn2, "B. Abaikan pesan & tidur", OnSelectOption3C);
-
-                // Slot 3 -> Sembunyikan slot paling bawah agar tidak ada gap di tengah
-                if (optionCanvasGroups[3] != null)
-                {
-                    optionCanvasGroups[3].gameObject.SetActive(false);
-                }
+                if (optionCanvasGroups[3] != null) optionCanvasGroups[3].gameObject.SetActive(false);
             }
             else
             {
-                // PATH NORMAL / CLOSE:
-                // Slot 1 -> Ambil Alih
                 SetButtonContent(btn1, "A. Ambil alih tugas Tara", OnSelectOption3A);
-
-                // Slot 2 -> Minta bantuan Sagara
                 SetButtonContent(btn2, "B. Minta bantuan Sagara", OnSelectOption3B);
-
-                // Slot 3 -> Abaikan Pesan
                 SetButtonContent(btn3, "C. Abaikan pesan & tidur", OnSelectOption3C);
 
                 if (optionCanvasGroups[3] != null)
@@ -252,7 +272,6 @@ public class Week3Manager : MonoBehaviour
                 }
             }
 
-            // Jalankan animasi muncul satu per satu untuk semua tombol yang aktif
             StartCoroutine(AnimateButtonsStaggered(optionCanvasGroups));
         }
     }
@@ -300,10 +319,6 @@ public class Week3Manager : MonoBehaviour
         }
     }
 
-    // ==========================================
-    // BRANCHING CHOICES
-    // ==========================================
-
     public void OnSelectOption3A()
     {
         ResetChoicePanel();
@@ -337,8 +352,7 @@ public class Week3Manager : MonoBehaviour
         SetPhoneHeader("Sagara", sagaraProfileSprite);
         if (chatContainer != null)
         {
-            foreach (Transform child in chatContainer)
-                Destroy(child.gameObject);
+            foreach (Transform child in chatContainer) Destroy(child.gameObject);
         }
 
         yield return StartCoroutine(SpawnAndTypeChat("Haloo sagara, kamu masih online?", true));
@@ -368,6 +382,7 @@ public class Week3Manager : MonoBehaviour
         if (phoneUI != null) phoneUI.SetActive(false);
         if (bgLaptop != null) bgLaptop.SetActive(false);
         if (bgKamar != null) bgKamar.SetActive(true);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("taruh_hp");
 
         yield return new WaitForSeconds(0.5f);
 
@@ -381,8 +396,10 @@ public class Week3Manager : MonoBehaviour
 
     public void ToggleDNDState()
     {
+        if (isDndActive) return;
         HideDialogBoxInstant();
         isDndActive = true;
+        if (dndToggleButton != null) dndToggleButton.interactable = false;
 
         if (dndToggleImage != null && dndOnSprite != null) 
         {
@@ -404,11 +421,8 @@ public class Week3Manager : MonoBehaviour
         Coroutine fadeChoice = null;
         Coroutine fadePhone = null;
 
-        if (choicePanelWeek3 != null)
-            fadeChoice = StartCoroutine(FadeOutUI(choicePanelWeek3.gameObject, 0.5f));
-
-        if (phoneUI != null)
-            fadePhone = StartCoroutine(FadeOutUI(phoneUI, 0.5f));
+        if (choicePanelWeek3 != null) fadeChoice = StartCoroutine(FadeOutUI(choicePanelWeek3.gameObject, 0.5f));
+        if (phoneUI != null) fadePhone = StartCoroutine(FadeOutUI(phoneUI, 0.5f));
 
         if (fadeChoice != null) yield return fadeChoice;
         if (fadePhone != null) yield return fadePhone;
@@ -427,9 +441,6 @@ public class Week3Manager : MonoBehaviour
         yield return StartCoroutine(TransitionToWeek4());
     }
 
-    // ==========================================
-    // TRANSISI OTOMATIS KE WEEK 4
-    // ==========================================
     IEnumerator TransitionToWeek4()
     {
         if (blackOverlay != null)
@@ -449,17 +460,9 @@ public class Week3Manager : MonoBehaviour
             w4.StartWeek4();
         }
 
-        if (week3Section != null)
-        {
-            week3Section.SetActive(false);
-        }
-
+        if (week3Section != null) week3Section.SetActive(false);
         this.enabled = false;
     }
-
-    // ==========================================
-    // HELPER FUNCTIONS
-    // ==========================================
 
     private void HideDialogBoxInstant()
     {
@@ -505,7 +508,7 @@ public class Week3Manager : MonoBehaviour
                     if (bubbleRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(bubbleRect);
                     if (containerRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(containerRect);
 
-                    yield return new WaitForSeconds(0.03f); 
+                    int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.03f); 
                 }
 
                 textComp.text = fullChatTextHolder;
@@ -514,6 +517,7 @@ public class Week3Manager : MonoBehaviour
                 Canvas.ForceUpdateCanvases();
                 if (bubbleRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(bubbleRect);
                 if (containerRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(containerRect);
+                GameplaySettingsAndResume.Instance?.PlaySFXByName("kirim_chat");
             }
         }
         yield return new WaitForSeconds(0.3f);
@@ -626,13 +630,10 @@ public class Week3Manager : MonoBehaviour
 
     private void EnsureTapButtonActive()
     {
-        if (invisibleTapButton != null)
-        {
-            invisibleTapButton.gameObject.SetActive(true);
-        }
+        if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(true);
     }
 
-    private void OnUserTap()
+    public void OnUserTap()
     {
         if (isTyping)
         {
@@ -640,6 +641,7 @@ public class Week3Manager : MonoBehaviour
         }
         else
         {
+            GameplaySettingsAndResume.Instance?.StopSFX();
             userTapped = true;
         }
     }
@@ -668,25 +670,19 @@ public class Week3Manager : MonoBehaviour
         {
             if (!isTyping) break;
             if (dialogueText != null) dialogueText.text += c;
-            yield return new WaitForSeconds(0.04f);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.04f);
         }
 
         if (dialogueText != null) dialogueText.text = text;
         isTyping = false;
 
-        while (!userTapped)
-        {
-            yield return null;
-        }
-
+        while (!userTapped) yield return null;
         userTapped = false;
     }
 
     private void PlaySFX(AudioClip clip)
     {
-        if (sfxSource != null && clip != null)
-        {
-            sfxSource.PlayOneShot(clip);
-        }
+        if (GameplaySettingsAndResume.Instance != null && clip != null)
+            GameplaySettingsAndResume.Instance.PlaySFX(clip);
     }
 }

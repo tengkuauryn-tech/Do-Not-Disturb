@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Jujur kecemasan
   task: 0
-  stress: -5
+  stress: -4
   focus: 0
   energy: 0
   relSagara: 20

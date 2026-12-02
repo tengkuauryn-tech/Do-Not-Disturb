@@ -151,7 +151,7 @@ public class SpotlightTutorial : MonoBehaviour
                     TriggerSlideTo(items[idx], extraTop, extraScale);
                 }
 
-                yield return new WaitForSeconds(typingSpeed);
+                int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
             }
         }
 
@@ -196,7 +196,7 @@ public class SpotlightTutorial : MonoBehaviour
                     break;
                 }
                 explanationText.text += message[i];
-                yield return new WaitForSeconds(typingSpeed);
+                int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
             }
         }
 

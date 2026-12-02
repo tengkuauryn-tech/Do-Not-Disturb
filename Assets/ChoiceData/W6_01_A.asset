@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: W6_01_A
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Verifikasi Pak Hendra
-  task: 10
-  stress: -10
-  focus: 15
+  task: 15
+  stress: -8
+  focus: 10
   energy: 0
   relSagara: 0
   setFlag: hoax_investigated = true

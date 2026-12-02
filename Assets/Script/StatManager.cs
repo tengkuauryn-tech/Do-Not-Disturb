@@ -13,23 +13,39 @@ public class StatManager : MonoBehaviour
     [Header("Current Stat Values (0-100)")]
     public float energy = 70f; 
     public float focus = 50f;
-    public float stress = 20f;
+    public float stress = 30f; // Diubah dari 20f ke 30f sesuai Balancing Final V5
     public float taskProgress = 0f;
     public float relationship = 0f;
 
     [Header("Catatan Perjalanan (Flags)")]
     public List<string> flagsPemain = new List<string>();
 
+    private bool lastHudActiveState = false;
+
     private void Awake()
     {
-        // Sistem 'Destroy' dihapus agar _StatManager tidak menghilang saat di-Play
         Instance = this;
+        if (uiBridge == null)
+            uiBridge = FindFirstObjectByType<StatusUIBridge>(FindObjectsInactive.Include);
     }
 
     private void Start()
     {
-        // Langsung update visual slider di awal game
         RefreshUI();
+    }
+
+    private void Update()
+    {
+        // Otomatis refresh bar tepat saat StatusPanel berubah dari mati ke menyala (misal setelah Prolog / Continue)
+        if (uiBridge != null)
+        {
+            bool isHudActive = uiBridge.gameObject.activeInHierarchy;
+            if (isHudActive && !lastHudActiveState)
+            {
+                RefreshUI();
+            }
+            lastHudActiveState = isHudActive;
+        }
     }
 
     // Fungsi menerima data dari ScriptableObject (ChoiceData)
@@ -37,14 +53,12 @@ public class StatManager : MonoBehaviour
     {
         if (pilihan == null) return;
 
-        // Tambahkan nilai dan pastikan tidak tembus batas 0 - 100 (Clamp)
         energy = Mathf.Clamp(energy + pilihan.energy, 0f, 100f);
         focus = Mathf.Clamp(focus + pilihan.focus, 0f, 100f);
         stress = Mathf.Clamp(stress + pilihan.stress, 0f, 100f);
         taskProgress = Mathf.Clamp(taskProgress + pilihan.task, 0f, 100f);
-        relationship = Mathf.Clamp(relationship + pilihan.relSagara, -100f, 100f); // Relasi bisa minus
+        relationship = Mathf.Clamp(relationship + pilihan.relSagara, 0f, 100f);
 
-        // Catat Flag jika opsi tersebut memiliki Flag
         if (!string.IsNullOrEmpty(pilihan.setFlag) && !flagsPemain.Contains(pilihan.setFlag))
         {
             flagsPemain.Add(pilihan.setFlag);
@@ -53,8 +67,25 @@ public class StatManager : MonoBehaviour
         RefreshUI();
     }
 
+    // Fungsi opsional jika tombol Rest di Week 4 tidak memakai aset ChoiceData
+    public void TerapkanRest()
+    {
+        if (PunyaFlag("week4_rest_used")) return;
+
+        taskProgress = Mathf.Clamp(taskProgress - 5f, 0f, 100f);
+        stress = Mathf.Clamp(stress - 5f, 0f, 100f);
+        focus = Mathf.Clamp(focus + 3f, 0f, 100f);
+        energy = Mathf.Clamp(energy + 25f, 0f, 100f);
+
+        flagsPemain.Add("week4_rest_used");
+        RefreshUI();
+    }
+
     public void RefreshUI()
     {
+        if (uiBridge == null)
+            uiBridge = FindFirstObjectByType<StatusUIBridge>(FindObjectsInactive.Include);
+
         if (uiBridge != null)
         {
             uiBridge.UpdateAllBars(energy, focus, stress, taskProgress, relationship);
@@ -65,19 +96,26 @@ public class StatManager : MonoBehaviour
         }
     }
 
-    // Fungsi untuk mengecek apakah pemain punya flag tertentu
     public bool PunyaFlag(string namaFlag)
     {
         return flagsPemain.Contains(namaFlag);
     }
 
-    // Fungsi evaluasi penentu Ending di Week 7
     public TipeEnding EvaluasiAkhirSemester()
     {
-        if (stress >= 70f || energy <= 20f) return TipeEnding.EndingD;
-        if (taskProgress >= 80f && focus >= 80f && stress <= 40f && PunyaFlag("hoax_investigated")) return TipeEnding.EndingA;
-        if (relationship >= 30f && taskProgress >= 65f && energy >= 30f) return TipeEnding.EndingB;
+        // 1. Ending D (Bad Ending): Burnout / Kehabisan Tenaga
+        if (stress >= 60f || energy <= 20f) 
+            return TipeEnding.EndingD;
+
+        // 2. Ending A (Good Ending): Akademik & Fokus Tinggi + Verifikasi Hoaks
+        if (taskProgress >= 65f && focus >= 70f && stress <= 45f && PunyaFlag("hoax_investigated")) 
+            return TipeEnding.EndingA;
+
+        // 3. Ending B (Good Ending): Relasi Sagara Tinggi & Tugas Aman
+        if (relationship >= 45f && taskProgress >= 40f && energy >= 25f) 
+            return TipeEnding.EndingB;
         
+        // 4. Ending C (Bad Ending - Fallback)
         return TipeEnding.EndingC;
     }
 }

@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine.UI;
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine.Events; // <-- Tambahan baru untuk sistem Events
+using UnityEngine.Events;
 
 public class Week5Manager : MonoBehaviour
 {
@@ -41,17 +41,19 @@ public class Week5Manager : MonoBehaviour
     public Image blackOverlay;               
     public TMP_Text weekTitleText;           
 
+    [Header("Audio Week 5")]
+    public AudioClip cafeDateBgmClip;
+    public AudioClip cafeDateAmbienceClip;
+    public AudioClip soloStudyBgmClip;
+    public AudioClip soloStudyAmbienceClip;
+
     [Header("CSV Database")]
     public TextAsset week5CsvFile;             
 
-    // ==========================================
-    // TAMBAHAN BARU UNTUK SLOT CHOICE DATA
-    // ==========================================
     [Header("Stat Events (Isi dengan StatManager & ChoiceData)")]
     public UnityEvent onApplyOptionA;
     public UnityEvent onApplyOptionB;
     public UnityEvent onApplySoloStudy;
-    // ==========================================
 
     private Image dialogBoxImageComponent;
     private bool userTapped = false;
@@ -119,19 +121,9 @@ public class Week5Manager : MonoBehaviour
         {
             char c = line[i];
 
-            if (c == '"')
-            {
-                inQuotes = !inQuotes;
-            }
-            else if (c == ',' && !inQuotes)
-            {
-                result.Add(currentField);
-                currentField = "";
-            }
-            else
-            {
-                currentField += c;
-            }
+            if (c == '"') inQuotes = !inQuotes;
+            else if (c == ',' && !inQuotes) { result.Add(currentField); currentField = ""; }
+            else currentField += c;
         }
         result.Add(currentField);
         return result;
@@ -139,6 +131,8 @@ public class Week5Manager : MonoBehaviour
 
     public void StartWeek5()
     {
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(5);
         if (week5Section != null) week5Section.SetActive(true);
 
         Week4Manager w4 = FindFirstObjectByType<Week4Manager>(FindObjectsInactive.Include);
@@ -158,12 +152,26 @@ public class Week5Manager : MonoBehaviour
             invisibleTapButton.onClick.AddListener(OnUserTap);
         }
 
-        bool isCoffeeDateAllowed = !Week2Manager.isPathDistant; 
+       bool isCoffeeDateAllowed = false;
+        if (StatManager.Instance != null)
+        {
+            isCoffeeDateAllowed = StatManager.Instance.PunyaFlag("coffee_date_unlocked") || StatManager.Instance.relationship >= 20f;
+        }
+        else
+        {
+            isCoffeeDateAllowed = !Week2Manager.isPathDistant;
+        }
 
         StopAllCoroutines();
 
         if (isCoffeeDateAllowed)
         {
+            if (GameplaySettingsAndResume.Instance != null)
+            {
+                GameplaySettingsAndResume.Instance.PlayBGM(cafeDateBgmClip);
+                GameplaySettingsAndResume.Instance.PlayAmbience(cafeDateAmbienceClip);
+            }
+
             if (bgCafe) bgCafe.SetActive(true);
             if (kiranaSagaraVisual) kiranaSagaraVisual.SetActive(true);
             
@@ -194,6 +202,12 @@ public class Week5Manager : MonoBehaviour
         }
         else
         {
+            if (GameplaySettingsAndResume.Instance != null)
+            {
+                GameplaySettingsAndResume.Instance.PlayBGM(soloStudyBgmClip);
+                GameplaySettingsAndResume.Instance.PlayAmbience(soloStudyAmbienceClip);
+            }
+
             StartCoroutine(RunWeek5SoloStudySequence());
         }
     }
@@ -214,13 +228,9 @@ public class Week5Manager : MonoBehaviour
         }
 
         yield return new WaitForSeconds(0.5f);
-
         yield return StartCoroutine(PlayCsvDialogueSequence("SCENE_05_01"));
     }
 
-    // ==========================================
-    // SEKUEN SOLO STUDY (PATH DISTANT DIPOTONG MANUAL & GANTI VISUAL LAPTOP)
-    // ==========================================
     IEnumerator RunWeek5SoloStudySequence()
     {
         userTapped = false;
@@ -232,14 +242,12 @@ public class Week5Manager : MonoBehaviour
         if (optionB1) optionB1.SetActive(false);
         if (optionB2) optionB2.SetActive(false);
         
-        // Tampilkan visual awal Solo Study (Kirana di kamar/sendiri)
         if (noRomanceVisual) noRomanceVisual.SetActive(true);
         if (laptopStudyVisual) laptopStudyVisual.SetActive(false);
 
         if (dialogBoxObject) dialogBoxObject.SetActive(false);
         ResetChoicePanel();
 
-        // Setup Overlay Hitam & Judul Interlude
         if (blackOverlay != null) 
         {
             blackOverlay.gameObject.SetActive(true);
@@ -257,30 +265,29 @@ public class Week5Manager : MonoBehaviour
 
         if (weekTitleText != null) weekTitleText.gameObject.SetActive(false);
 
-        // Fade-out layar hitam judul
         if (blackOverlay != null)
         {
             yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 0.8f));
             blackOverlay.gameObject.SetActive(false);
         }
 
-        onApplySoloStudy?.Invoke(); // <-- Pemicu otomatis pemotongan stat saat adegan Solo Study dimulai
+        onApplySoloStudy?.Invoke();
 
         yield return new WaitForSeconds(0.5f);
 
-        // --- DIALOG BAGIAN 1 (Visual Awal Kirana) ---
         yield return StartCoroutine(PlayDialog("Kirana", "Udah saatnya aku ngebales semua nilai jelek aku dengan nilai yang lebih bagus untuk yang selanjutnya."));
 
-        // --- GANTI VISUAL KE BACKGROUND LAPTOP ---
         if (noRomanceVisual) noRomanceVisual.SetActive(false);
-        if (laptopStudyVisual) laptopStudyVisual.SetActive(true);
+        if (laptopStudyVisual)
+        {
+            laptopStudyVisual.SetActive(true);
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("ketik_keyboard");
+        }
 
-        // --- DIALOG BAGIAN 2 (Visual Laptop) ---
         yield return StartCoroutine(PlayDialog("Kirana", "Mending weekend ini aku fokus belajar aja daripada pergi ke luar."));
 
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
 
-        // --- TAMBAHAN PEMANGGILAN WEEK 6 DI SINI ---
         Week6Manager w6 = FindFirstObjectByType<Week6Manager>(FindObjectsInactive.Include);
         if (w6 != null)
         {
@@ -290,7 +297,6 @@ public class Week5Manager : MonoBehaviour
 
         if (week5Section != null) week5Section.SetActive(false);
         this.enabled = false;
-        // ------------------------------------------
     }
 
     IEnumerator PlayCsvDialogueSequence(string targetSceneID)
@@ -323,7 +329,6 @@ public class Week5Manager : MonoBehaviour
 
             if (row.nextSceneID == "END")
             {
-                // --- TAMBAHAN PEMANGGILAN WEEK 6 DI SINI ---
                 Week6Manager w6 = FindFirstObjectByType<Week6Manager>(FindObjectsInactive.Include);
                 if (w6 != null)
                 {
@@ -333,7 +338,6 @@ public class Week5Manager : MonoBehaviour
                 
                 if (week5Section != null) week5Section.SetActive(false);
                 this.enabled = false;
-                // ------------------------------------------
                 break;
             }
         }
@@ -347,12 +351,14 @@ public class Week5Manager : MonoBehaviour
         {
             if (bgCafe) bgCafe.SetActive(true);
             if (kiranaSagaraVisual) kiranaSagaraVisual.SetActive(true);
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_baju");
         }
         else if (action == "SHOW_ROMANCE_VISUAL")
         {
             if (bgCafe) bgCafe.SetActive(false);
             if (kiranaSagaraVisual) kiranaSagaraVisual.SetActive(false);
             if (optionASagara) optionASagara.SetActive(true);
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_baju");
         }
         else if (action == "SHOW_FRIENDSHIP_VISUAL_1")
         {
@@ -364,6 +370,7 @@ public class Week5Manager : MonoBehaviour
         {
             if (optionB1) optionB1.SetActive(false);
             if (optionB2) optionB2.SetActive(true);
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("tutup_buku");
         }
         else if (action == "SHOW_SOLO_STUDY")
         {
@@ -446,7 +453,7 @@ public class Week5Manager : MonoBehaviour
 
     public void OnSelectOptionA()
     {
-        onApplyOptionA?.Invoke(); // <-- Pemicu stat untuk Date Kafe Opsi A
+        onApplyOptionA?.Invoke();
         ResetChoicePanel();
         FindAndJumpToScene("CHOICE_05_01A");
         StopAllCoroutines();
@@ -455,7 +462,7 @@ public class Week5Manager : MonoBehaviour
 
     public void OnSelectOptionB()
     {
-        onApplyOptionB?.Invoke(); // <-- Pemicu stat untuk Date Kafe Opsi B
+        onApplyOptionB?.Invoke();
         ResetChoicePanel();
         FindAndJumpToScene("CHOICE_05_01B");
         StopAllCoroutines();
@@ -507,14 +514,8 @@ public class Week5Manager : MonoBehaviour
         {
             if (dialogBoxImageComponent != null)
             {
-                if (speaker == "Sagara" && dialogBoxSagaraSprite != null)
-                {
-                    dialogBoxImageComponent.sprite = dialogBoxSagaraSprite;
-                }
-                else if (speaker == "Kirana" && dialogBoxKiranaSprite != null)
-                {
-                    dialogBoxImageComponent.sprite = dialogBoxKiranaSprite;
-                }
+                if (speaker == "Sagara" && dialogBoxSagaraSprite != null) dialogBoxImageComponent.sprite = dialogBoxSagaraSprite;
+                else if (speaker == "Kirana" && dialogBoxKiranaSprite != null) dialogBoxImageComponent.sprite = dialogBoxKiranaSprite;
             }
 
             dialogBoxObject.transform.SetAsLastSibling();
@@ -532,7 +533,7 @@ public class Week5Manager : MonoBehaviour
         {
             if (!isTyping) break;
             if (dialogueText != null) dialogueText.text += c;
-            yield return new WaitForSeconds(0.04f);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.04f);
         }
 
         if (dialogueText != null) dialogueText.text = text;
@@ -546,7 +547,7 @@ public class Week5Manager : MonoBehaviour
     public void OnUserTap()
     {
         if (isTyping) isTyping = false;
-        else userTapped = true;
+        else { GameplaySettingsAndResume.Instance?.StopSFX(); userTapped = true; }
     }
 
     private IEnumerator FadeImageAlpha(Image img, float startAlpha, float endAlpha, float duration)

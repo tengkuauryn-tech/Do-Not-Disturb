@@ -48,6 +48,10 @@ public class Week2Manager : MonoBehaviour
     public Sprite dialogBoxKiranaSprite;   
     public Sprite dialogBoxSagaraSprite;   
 
+    [Header("Audio Week 2")]
+    public AudioClip week2BgmClip;
+    public AudioClip week2AmbienceClip;
+
     [Header("Transition Week 2 & 3")]
     public Image blackOverlay;       
     public TMP_Text interludeText;   
@@ -72,6 +76,15 @@ public class Week2Manager : MonoBehaviour
 
     public void StartWeek2()
     {
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(2);
+
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(week2BgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(week2AmbienceClip);
+        }
+
         // RESET FLAG AWAL GAME AGAR TIDAK NYANGKUT
         isPathDistant = false; 
 
@@ -168,6 +181,12 @@ public class Week2Manager : MonoBehaviour
                 string trigger = csvData[i]["TriggerAction"];
                 string nextScene = csvData[i]["NextSceneID"];
 
+                if (csvData[i].ContainsKey("SFX") && !string.IsNullOrEmpty(csvData[i]["SFX"]))
+                {
+                    if (GameplaySettingsAndResume.Instance != null)
+                        GameplaySettingsAndResume.Instance.PlaySFXByName(csvData[i]["SFX"]);
+                }
+
                 if (trigger == "SHOW_CLASSROOM")
                 {
                     if (mainBackgroundImage != null) mainBackgroundImage.gameObject.SetActive(true);
@@ -189,6 +208,7 @@ public class Week2Manager : MonoBehaviour
                                 kiranaSagaraCG.gameObject.SetActive(true);
                                 if (sagaraUnderTableSprite != null) kiranaSagaraCG.sprite = sagaraUnderTableSprite;
                                 SetImageAlpha(kiranaSagaraCG, 1f);
+                                GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_baju");
                             }
                             yield return StartCoroutine(ShowDialogueWithTyping(speaker, parts[0].Trim() + "!"));
                             yield return StartCoroutine(WaitForTap());
@@ -218,6 +238,7 @@ public class Week2Manager : MonoBehaviour
                             optCWearGlasses.gameObject.SetActive(true);
                             if (sagaraWearGlassesSprite != null) optCWearGlasses.sprite = sagaraWearGlassesSprite;
                             SetImageAlpha(optCWearGlasses, 1f);
+                            GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_baju");
                         }
                         yield return StartCoroutine(ShowDialogueWithTyping(speaker, "Oh iya benar!"));
                         yield return StartCoroutine(WaitForTap());
@@ -248,6 +269,7 @@ public class Week2Manager : MonoBehaviour
                                 if (kiranaNormalSprite != null) kiranaSagaraCG.sprite = kiranaNormalSprite;
                                 SetImageAlpha(kiranaSagaraCG, 1f);
                                 if (mainBackgroundImage != null) mainBackgroundImage.gameObject.SetActive(false);
+                                GameplaySettingsAndResume.Instance?.PlaySFXByName("tangan_sagara");
                             }
                         }
                         else if (text.Contains("kacamata") && currentSceneID == "SCENE_02_01")
@@ -284,6 +306,7 @@ public class Week2Manager : MonoBehaviour
                         else if (text.Contains("Ternyata ada di tas"))
                         {
                             if (kiranaSagaraCG != null && kiranaLookingSprite != null) kiranaSagaraCG.sprite = kiranaLookingSprite;
+                            GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_baju");
                         }
                         else if (text.Contains("Siapa sih dia"))
                         {
@@ -310,6 +333,7 @@ public class Week2Manager : MonoBehaviour
                                 kiranaSagaraCG.gameObject.SetActive(true);
                                 if (sagaraUnderTableSprite != null) kiranaSagaraCG.sprite = sagaraUnderTableSprite;
                                 SetImageAlpha(kiranaSagaraCG, 1f);
+                                GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_baju");
                             }
                         }
                     }
@@ -326,6 +350,7 @@ public class Week2Manager : MonoBehaviour
                                 optCGiveGlasses.gameObject.SetActive(true);
                                 if (kiranaGiveGlassesSprite != null) optCGiveGlasses.sprite = kiranaGiveGlassesSprite;
                                 SetImageAlpha(optCGiveGlasses, 1f);
+                                GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_baju");
                             }
                         }
                     }
@@ -447,7 +472,7 @@ public class Week2Manager : MonoBehaviour
         {
             if (!isTyping) break; 
             if (dialogueText != null) dialogueText.text += letter;
-            yield return new WaitForSeconds(0.04f);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.04f);
         }
 
         if (dialogueText != null) dialogueText.text = fullTextHolder;
@@ -460,7 +485,7 @@ public class Week2Manager : MonoBehaviour
     public void OnUserTap()
     {
         if (isTyping) isTyping = false;
-        else userTapped = true;
+        else { GameplaySettingsAndResume.Instance?.StopSFX(); userTapped = true; }
     }
 
     IEnumerator WaitForTap()

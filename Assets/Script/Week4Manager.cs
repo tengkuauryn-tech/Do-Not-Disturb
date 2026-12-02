@@ -34,30 +34,31 @@ public class Week4Manager : MonoBehaviour
     public CanvasGroup[] optionCanvasGroups;   
     public Button buttonAText;                 
     public Button buttonBText;                 
-    public Button buttonRest;                  // <-- Slot baru untuk tombol Rest / Istirahat
+    public Button buttonRest;
     public float delayBeforeFirstButton = 0.2f;
     public float delayBetweenButtons = 0.15f;
     public float buttonFadeDuration = 0.3f;
+
+    [Header("Rest Recovery Settings (Info Teks UI)")]
+    public float restEnergyGain = 25f;
+    public float restStressReduce = 5f;
 
     [Header("Interlude / Overlay Assets")]
     public Image blackOverlay;               
     public TMP_Text weekTitleText;           
 
-    [Header("Audio SFX")]
-    public AudioSource sfxSource;
+    [Header("Audio Week 4")]
+    public AudioClip week4BgmClip;
+    public AudioClip week4AmbienceClip;
     public AudioClip messageSFX;
     public AudioClip beepSFX;
 
-    // ==========================================
-    // SLOT CHOICE DATA
-    // ==========================================
     [Header("Stat Events (Isi dengan StatManager & ChoiceData)")]
     public UnityEvent onApplyCloseA;
     public UnityEvent onApplyCloseB;
     public UnityEvent onApplyDistantA;
     public UnityEvent onApplyDistantB;
-    public UnityEvent onApplyRest;             // <-- Event pengubah poin saat pilih Istirahat
-    // ==========================================
+    public UnityEvent onApplyRest; // Kosongkan di Inspector karena sudah ditangani StatManager.TerapkanRest()
 
     private Image dialogBoxImageComponent;
     private bool userTapped = false;
@@ -75,6 +76,15 @@ public class Week4Manager : MonoBehaviour
 
     public void StartWeek4()
     {
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(4);
+
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(week4BgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(week4AmbienceClip);
+        }
+
         if (week4Section != null) week4Section.SetActive(true);
 
         Week3Manager w3 = FindFirstObjectByType<Week3Manager>(FindObjectsInactive.Include);
@@ -104,7 +114,6 @@ public class Week4Manager : MonoBehaviour
         if (dialogBoxObject) dialogBoxObject.SetActive(false);
         ResetChoicePanel();
 
-        // Setup Overlay Hitam Awal (Fade-in Judul)
         if (blackOverlay != null) 
         {
             blackOverlay.gameObject.SetActive(true);
@@ -137,7 +146,6 @@ public class Week4Manager : MonoBehaviour
 
         if (weekTitleText != null) weekTitleText.gameObject.SetActive(false);
 
-        // Fade Out Layar Hitam Judul
         if (blackOverlay != null)
         {
             yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 0.8f));
@@ -152,6 +160,20 @@ public class Week4Manager : MonoBehaviour
 
         yield return new WaitForSeconds(0.6f);
 
+        yield return StartCoroutine(StartSagaraChatBranch());
+    }
+
+    private bool IsPathClose()
+    {
+        if (StatManager.Instance != null)
+        {
+            return StatManager.Instance.PunyaFlag("path_close");
+        }
+        return !Week2Manager.isPathDistant;
+    }
+
+    IEnumerator StartSagaraChatBranch()
+    {
         SetPhoneHeader("Sagara", sagaraProfileSprite);
         
         if (chatContainer != null)
@@ -161,23 +183,13 @@ public class Week4Manager : MonoBehaviour
 
         if (phoneUI != null) 
         {
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("buka_chat");
             yield return StartCoroutine(FadeInUI(phoneUI, 0.7f));
         }
         
         yield return new WaitForSeconds(0.3f); 
 
-        if (Week2Manager.isPathDistant)
-        {
-            yield return StartCoroutine(SpawnAndTypeChat("Permisi Kirana, maaf ganggu malem-malem.", false));
-            PlaySFX(messageSFX);
-
-            yield return StartCoroutine(SpawnAndTypeChat("Ini tadi Pak Hendra minta rekap nilai kuis kelompok, punya kamu udah di-submit kan?", false));
-            PlaySFX(messageSFX);
-
-            if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
-            ShowChoicesDistant();
-        }
-        else
+        if (IsPathClose())
         {
             yield return StartCoroutine(SpawnAndTypeChat("Kamu belum tidur?", false));
             PlaySFX(messageSFX);
@@ -186,23 +198,33 @@ public class Week4Manager : MonoBehaviour
             PlaySFX(messageSFX);
 
             if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
-            ShowChoicesClose();
+            ShowChoicesClose(allowRest: true);
+        }
+        else
+        {
+            yield return StartCoroutine(SpawnAndTypeChat("Permisi Kirana, maaf ganggu malem-malem.", false));
+            PlaySFX(messageSFX);
+
+            yield return StartCoroutine(SpawnAndTypeChat("Ini tadi Pak Hendra minta rekap nilai kuis kelompok, punya kamu udah di-submit kan?", false));
+            PlaySFX(messageSFX);
+
+            if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
+            ShowChoicesDistant(allowRest: true);
         }
     }
 
-    // ==========================================
-    // PILIHAN JALUR CLOSE, DISTANT & REST
-    // ==========================================
-    private void SetupRestButton()
+    private void SetupRestButton(bool allowRest = true)
     {
         if (buttonRest != null)
         {
+            bool canRest = allowRest && (StatManager.Instance == null || !StatManager.Instance.PunyaFlag("week4_rest_used"));
+            buttonRest.gameObject.SetActive(canRest);
             buttonRest.onClick.RemoveAllListeners();
-            buttonRest.onClick.AddListener(OnSelectRest);
+            if (canRest) buttonRest.onClick.AddListener(OnSelectRest);
         }
     }
 
-    private void ShowChoicesClose()
+    private void ShowChoicesClose(bool allowRest = true)
     {
         SetButtonText(buttonAText, "A. Ungkapkan kecemasan");
         SetButtonText(buttonBText, "B. Alihkan pembicaraan");
@@ -213,13 +235,20 @@ public class Week4Manager : MonoBehaviour
         buttonBText.onClick.RemoveAllListeners();
         buttonBText.onClick.AddListener(OnSelectCloseOptionB);
 
-        SetupRestButton();
+        SetupRestButton(allowRest);
 
         if (choicePanelWeek4 != null) choicePanelWidthAndShow();
     }
 
     public void OnSelectCloseOptionA() 
     {
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("solo_study_locked");
+            if (!StatManager.Instance.flagsPemain.Contains("coffee_date_unlocked"))
+                StatManager.Instance.flagsPemain.Add("coffee_date_unlocked");
+        }
+
         onApplyCloseA?.Invoke();
         ResetChoicePanel();
         StopAllCoroutines();
@@ -264,7 +293,7 @@ public class Week4Manager : MonoBehaviour
         yield return StartCoroutine(TransitionToWeek5());
     }
 
-    private void ShowChoicesDistant()
+    private void ShowChoicesDistant(bool allowRest = true)
     {
         SetButtonText(buttonAText, "A. Jawab singkat & formal");
         SetButtonText(buttonBText, "B. Read saja");
@@ -275,13 +304,20 @@ public class Week4Manager : MonoBehaviour
         buttonBText.onClick.RemoveAllListeners();
         buttonBText.onClick.AddListener(OnSelectDistantOptionB);
 
-        SetupRestButton();
+        SetupRestButton(allowRest);
 
         if (choicePanelWeek4 != null) choicePanelWidthAndShow();
     }
 
     public void OnSelectDistantOptionA() 
     {
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("coffee_date_unlocked");
+            if (!StatManager.Instance.flagsPemain.Contains("solo_study_locked"))
+                StatManager.Instance.flagsPemain.Add("solo_study_locked");
+        }
+
         onApplyDistantA?.Invoke();
         ResetChoicePanel();
         StopAllCoroutines();
@@ -303,6 +339,13 @@ public class Week4Manager : MonoBehaviour
 
     public void OnSelectDistantOptionB() 
     {
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("coffee_date_unlocked");
+            if (!StatManager.Instance.flagsPemain.Contains("solo_study_locked"))
+                StatManager.Instance.flagsPemain.Add("solo_study_locked");
+        }
+
         onApplyDistantB?.Invoke();
         ResetChoicePanel();
         StopAllCoroutines();
@@ -320,9 +363,14 @@ public class Week4Manager : MonoBehaviour
         yield return StartCoroutine(TransitionToWeek5());
     }
 
-    // --- HANDLER PILIHAN REST / ISTIRAHAT ---
     public void OnSelectRest()
     {
+        // Terapkan efek Rest sesuai Excel V5: Task -5, Stress -5, Focus +3, Energy +25
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.TerapkanRest();
+        }
+
         onApplyRest?.Invoke();
         ResetChoicePanel();
         StopAllCoroutines();
@@ -335,7 +383,6 @@ public class Week4Manager : MonoBehaviour
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-        // Fade ke layar hitam
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
@@ -343,28 +390,32 @@ public class Week4Manager : MonoBehaviour
             yield return StartCoroutine(FadeImageAlpha(blackOverlay, blackOverlay.color.a, 1f, 0.7f));
         }
 
-        // Tampilkan teks interlude istirahat singkat
         if (weekTitleText != null)
         {
-            weekTitleText.text = "Kirana memilih untuk beristirahat malam ini...";
+            weekTitleText.text = "Kirana memilih untuk beristirahat sejenak memulihkan tenaga...\n<size=65%><color=#A8E6CF>(+25 Energy, -5 Stress, +3 Focus, -5 Task)</color></size>";
             weekTitleText.transform.SetAsLastSibling();
             weekTitleText.gameObject.SetActive(true);
             Color textColor = weekTitleText.color;
             textColor.a = 1f;
             weekTitleText.color = textColor;
         }
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("istirahat");
 
         yield return new WaitForSeconds(2.0f);
 
         if (weekTitleText != null) weekTitleText.gameObject.SetActive(false);
 
-        // Langsung masuk ke Week 5
-        yield return StartCoroutine(TransitionToWeek5());
+        if (blackOverlay != null)
+        {
+            yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 0.7f));
+            blackOverlay.gameObject.SetActive(false);
+        }
+
+        if (phoneUI != null) phoneUI.SetActive(true);
+        if (IsPathClose()) ShowChoicesClose(allowRest: false);
+        else ShowChoicesDistant(allowRest: false);
     }
 
-    // ==========================================
-    // TRANSISI KE WEEK 5
-    // ==========================================
     IEnumerator TransitionToWeek5()
     {
         if (blackOverlay != null)
@@ -386,17 +437,10 @@ public class Week4Manager : MonoBehaviour
             w5.StartWeek5();
         }
 
-        if (week4Section != null)
-        {
-            week4Section.SetActive(false);
-        }
-
+        if (week4Section != null) week4Section.SetActive(false);
         this.enabled = false;
     }
 
-    // ==========================================
-    // HELPER FUNCTIONS (CHAT & UI)
-    // ==========================================
     private void SetButtonText(Button btn, string textStr)
     {
         if (btn != null)
@@ -435,7 +479,7 @@ public class Week4Manager : MonoBehaviour
                     if (bubbleRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(bubbleRect);
                     if (containerRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(containerRect);
 
-                    yield return new WaitForSeconds(0.03f); 
+                    int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.03f); 
                 }
 
                 textComp.text = fullChatTextHolder;
@@ -444,6 +488,7 @@ public class Week4Manager : MonoBehaviour
                 Canvas.ForceUpdateCanvases();
                 if (bubbleRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(bubbleRect);
                 if (containerRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(containerRect);
+                GameplaySettingsAndResume.Instance?.PlaySFXByName("kirim_chat");
             }
         }
         yield return new WaitForSeconds(0.3f);
@@ -465,6 +510,9 @@ public class Week4Manager : MonoBehaviour
             {
                 if (cg != null)
                 {
+                    if (buttonRest != null && cg.gameObject == buttonRest.gameObject && !buttonRest.gameObject.activeSelf)
+                        continue;
+
                     cg.gameObject.SetActive(true);
                     cg.alpha = 0f;
                     cg.interactable = false;
@@ -569,8 +617,7 @@ public class Week4Manager : MonoBehaviour
         {
             if (!isTyping) break; 
             if (dialogueText != null) dialogueText.text += c;
-            
-            yield return new WaitForSeconds(0.04f);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.04f);
         }
 
         if (dialogueText != null) dialogueText.text = text;
@@ -584,7 +631,7 @@ public class Week4Manager : MonoBehaviour
     public void OnUserTap()
     {
         if (isTyping) isTyping = false;
-        else userTapped = true;
+        else { GameplaySettingsAndResume.Instance?.StopSFX(); userTapped = true; }
     }
 
     private void EnsureTapButtonActive()
@@ -592,13 +639,8 @@ public class Week4Manager : MonoBehaviour
         if (invisibleTapButton != null)
         {
             invisibleTapButton.gameObject.SetActive(true);
-            invisibleTrialBringToFront();
+            invisibleTapButton.transform.SetAsLastSibling();
         }
-    }
-
-    private void invisibleTrialBringToFront()
-    {
-        if (invisibleTapButton != null) invisibleTapButton.transform.SetAsLastSibling();
     }
 
     IEnumerator FadeInUI(GameObject target, float duration)
@@ -635,6 +677,7 @@ public class Week4Manager : MonoBehaviour
 
     private void PlaySFX(AudioClip clip)
     {
-        if (sfxSource != null && clip != null) sfxSource.PlayOneShot(clip);
+        if (GameplaySettingsAndResume.Instance != null && clip != null)
+            GameplaySettingsAndResume.Instance.PlaySFX(clip);
     }
 }

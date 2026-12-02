@@ -6,7 +6,7 @@ using System.Collections;
 public class Week7Manager : MonoBehaviour
 {
     [Header("Main & Global UI (Sama Kayak Week 5 & 6)")]
-    public GameObject week7Section; // Drag object WEEK7
+    public GameObject week7Section;
     public GameObject dialogBoxObject;
     public TMP_Text dialogueText;
     public Button invisibleTapButton;
@@ -15,35 +15,46 @@ public class Week7Manager : MonoBehaviour
     public Image blackOverlay;
     public TMP_Text weekTitleText;
 
+    [Header("Audio Week 7 & Endings")]
+    public AudioClip endingABgmClip;
+    public AudioClip endingBBgmClip;
+    public AudioClip endingBAmbienceClip;
+    public AudioClip endingCBgmClip;
+    public AudioClip endingCAmbienceClip;
+    public AudioClip endingDBgmClip;
+
     [Header("Ending Groups (Parent Empty Object)")]
-    public GameObject endingAGroup; // Drag ENDING A
-    public GameObject endingBGroup; // Drag ENDING B
-    public GameObject endingCGroup; // Drag ENDING C
-    public GameObject endingDGroup; // Drag ENDING D
+    public GameObject endingAGroup;
+    public GameObject endingBGroup;
+    public GameObject endingCGroup;
+    public GameObject endingDGroup;
 
     [Header("Ending A Visuals")]
-    public GameObject kamarKosSoreA;    // Kamar Kos Sore
-    public GameObject laptopNilaiA;      // Laptop Nilai
+    public GameObject kamarKosSoreA;
+    public GameObject laptopNilaiA;
 
     [Header("Ending B Visuals")]
-    public GameObject kiranaSagaraB;     // Kirana & Sagara
-    public GameObject peganganTanganB;   // Pegangan Tangan
+    public GameObject kiranaSagaraB;
+    public GameObject peganganTanganB;
 
     [Header("Ending C Visuals")]
-    public GameObject hpMatiC;           // Hp Mati
-    public GameObject notifDikitC;       // Notif Dikit
-    public GameObject notifBanyakC;      // Notif Banyak
-    public GameObject laptopNilaiC;      // Laptop Nilai
-    public GameObject kamarC;            // Kamar C
+    public GameObject hpMatiC;
+    public GameObject notifDikitC;
+    public GameObject notifBanyakC;
+    public GameObject laptopNilaiC;
+    public GameObject kamarC;
 
     [Header("Ending D Visuals")]
-    public GameObject hpMatiD;           // Hp MAti
-    public GameObject notifEmail1D;      // Notif Email 1
-    public GameObject notifEmail2D;      // Notif Email 2
-    public GameObject taraTelpD;         // Tara Telp
-    public GameObject mejaKosongD;       // Meja Kosong
-    public GameObject pegangHpD;         // Pegang hp (PNG terpisah)
-    public GameObject kamarGelapD;       // Kamar Gelap D
+    public GameObject hpMatiD;
+    public GameObject notifEmail1D;
+    public GameObject notifEmail2D;
+    public GameObject taraTelpD;
+    public GameObject mejaKosongD;
+    public GameObject pegangHpD;
+    public GameObject kamarGelapD;
+
+    [Header("End of Game Settings")]
+    public float endingDisplayDuration = 3.5f;
 
     [Header("Testing di Inspector (Bisa diubah buat test langsung)")]
     public string defaultEndingTest = "A";
@@ -56,12 +67,33 @@ public class Week7Manager : MonoBehaviour
             StartWeek7(defaultEndingTest);
     }
 
-    // Pintu masuk utama dari script temanmu: week7Manager.StartWeek7("A" / "B" / "C" / "D")
+    public void StartWeek7Auto()
+    {
+        if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(7);
+        if (StatManager.Instance == null)
+        {
+            Debug.LogWarning("[Week7Manager] StatManager.Instance tidak ditemukan! Menggunakan defaultEndingTest.");
+            StartWeek7(defaultEndingTest);
+            return;
+        }
+
+        TipeEnding hasil = StatManager.Instance.EvaluasiAkhirSemester();
+        Debug.Log($"[Week7Manager] Hasil Evaluasi Akhir: {hasil} | Task:{StatManager.Instance.taskProgress}, Focus:{StatManager.Instance.focus}, Stress:{StatManager.Instance.stress}, Energy:{StatManager.Instance.energy}, Rel:{StatManager.Instance.relationship}");
+
+        switch (hasil)
+        {
+            case TipeEnding.EndingA: StartWeek7("A"); break;
+            case TipeEnding.EndingB: StartWeek7("B"); break;
+            case TipeEnding.EndingD: StartWeek7("D"); break;
+            default:                 StartWeek7("C"); break;
+        }
+    }
+
     public void StartWeek7(string endingType)
     {
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
         if (week7Section != null) week7Section.SetActive(true);
 
-        // Matikan Week 6 jika masih aktif
         Week6Manager w6 = FindFirstObjectByType<Week6Manager>(FindObjectsInactive.Include);
         if (w6 != null) { if (w6.week6Section != null) w6.week6Section.SetActive(false); w6.enabled = false; }
 
@@ -79,7 +111,6 @@ public class Week7Manager : MonoBehaviour
         StartCoroutine(RunWeek7Sequence(endingType.ToUpper().Trim()));
     }
 
-    // Fungsi publik tambahan kalau temanmu mau manggil langsung per ending tanpa parameter string
     public void PlayEndingA() => StartWeek7("A");
     public void PlayEndingB() => StartWeek7("B");
     public void PlayEndingC() => StartWeek7("C");
@@ -87,7 +118,6 @@ public class Week7Manager : MonoBehaviour
 
     IEnumerator RunWeek7Sequence(string type)
     {
-        // 1. BLACK OVERLAY + TITLE "Week 7 - Semester Complete" FADE IN
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
@@ -111,7 +141,6 @@ public class Week7Manager : MonoBehaviour
 
         yield return new WaitForSeconds(2.0f);
 
-        // Fade out title & siapkan visual awal ending di balik layar hitam
         if (weekTitleText != null)
         {
             for (float t = 0; t < 0.6f; t += Time.deltaTime)
@@ -122,38 +151,30 @@ public class Week7Manager : MonoBehaviour
             weekTitleText.gameObject.SetActive(false);
         }
 
-        // Jalankan cabang sesuai hasil ending
         switch (type)
         {
-            case "B":
-                yield return StartCoroutine(SequenceEndingB());
-                break;
-            case "C":
-                yield return StartCoroutine(SequenceEndingC());
-                break;
-            case "D":
-                yield return StartCoroutine(SequenceEndingD());
-                break;
-            default:
-                yield return StartCoroutine(SequenceEndingA());
-                break;
+            case "B": yield return StartCoroutine(SequenceEndingB()); break;
+            case "C": yield return StartCoroutine(SequenceEndingC()); break;
+            case "D": yield return StartCoroutine(SequenceEndingD()); break;
+            default:  yield return StartCoroutine(SequenceEndingA()); break;
         }
     }
 
-    // ==========================================
-    // ENDING A — MASTER OF PRIORITY
-    // ==========================================
     IEnumerator SequenceEndingA()
     {
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(endingABgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(null);
+        }
+
         if (endingAGroup != null) endingAGroup.SetActive(true);
         if (kamarKosSoreA != null) kamarKosSoreA.SetActive(true);
         if (laptopNilaiA != null) laptopNilaiA.SetActive(false);
 
-        // Buka layar hitam pelan masuk ke Kamar Kos Sore
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.0f));
         yield return new WaitForSeconds(1.8f);
 
-        // Kamar Kos > fade out pelan > Visual Laptop
         yield return StartCoroutine(FadeBlack(0f, 1f, 0.9f));
         if (kamarKosSoreA != null) kamarKosSoreA.SetActive(false);
         if (laptopNilaiA != null) laptopNilaiA.SetActive(true);
@@ -162,22 +183,25 @@ public class Week7Manager : MonoBehaviour
         yield return StartCoroutine(PlayDialog("Akhirnya lika liku ini udah kelar.", "Kirana"));
         yield return StartCoroutine(PlayDialog("Bedanya, sekarang aku ngerti mana yang harus dibaca, mana yang harus diverifikasi, dan mana yang didiemin.", "Kirana"));
 
-        yield return StartCoroutine(ShowEndingTitle(
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("best_ending");
+        yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
             "ENDING A — MASTER OF PRIORITY",
             "Tidak semua sinyal harus langsung direspons—prioritas dan verifikasi adalah kunci mengendalikan keadaan."
         ));
     }
 
-    // ==========================================
-    // ENDING B — CLEAR SIGNAL, CLEAR HEART
-    // ==========================================
     IEnumerator SequenceEndingB()
     {
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(endingBBgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(endingBAmbienceClip);
+        }
+
         if (endingBGroup != null) endingBGroup.SetActive(true);
         if (kiranaSagaraB != null) kiranaSagaraB.SetActive(true);
         if (peganganTanganB != null) peganganTanganB.SetActive(false);
 
-        // Buka layar hitam masuk ke Kirana & Sagara di taman
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.0f));
 
         yield return StartCoroutine(PlayDialog("Makasih ya... udah nemenin aku selama satu semester ini, jujur rasanya jadi gampang kalo punya temen sefrekuensi.", "Sagara"));
@@ -187,22 +211,27 @@ public class Week7Manager : MonoBehaviour
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-        // Fade in pelan pegangan tangan
         if (peganganTanganB != null)
+        {
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("gesekan_tangan");
             yield return StartCoroutine(FadeUI(peganganTanganB, 0f, 1f, 1.4f));
+        }
 
         yield return new WaitForSeconds(2.0f);
-        yield return StartCoroutine(ShowEndingTitle(
+        yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
             "ENDING B — CLEAR SIGNAL, CLEAR HEART",
             "Kejelasan bukan hanya soal menyaring informasi, tapi juga keberanian untuk terbuka pada orang yang tepat."
         ));
     }
 
-    // ==========================================
-    // ENDING C — DROWNED IN NOISE
-    // ==========================================
     IEnumerator SequenceEndingC()
     {
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(endingCBgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(endingCAmbienceClip);
+        }
+
         if (endingCGroup != null) endingCGroup.SetActive(true);
         if (hpMatiC != null) hpMatiC.SetActive(true);
         if (notifDikitC != null) notifDikitC.SetActive(false);
@@ -216,23 +245,25 @@ public class Week7Manager : MonoBehaviour
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-        // Notif dikit > getar HP standar (sama kaya Week 3 & 6)
         if (hpMatiC != null) hpMatiC.SetActive(false);
         if (notifDikitC != null) notifDikitC.SetActive(true);
         yield return new WaitForSeconds(0.4f);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
         yield return StartCoroutine(VibrateObject(notifDikitC, 0.45f, 15f));
         yield return new WaitForSeconds(0.6f);
 
-        // Notif banyak > getar rusuh HP dibombardir notif!
         if (notifDikitC != null) notifDikitC.SetActive(false);
         if (notifBanyakC != null) notifBanyakC.SetActive(true);
         yield return new WaitForSeconds(0.25f);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
         yield return StartCoroutine(VibrateIntense(notifBanyakC, 0.95f, 24f));
         yield return new WaitForSeconds(0.8f);
 
-        // Fade in laptop nilai
         if (laptopNilaiC != null)
+        {
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("detak_jantung");
             yield return StartCoroutine(FadeUI(laptopNilaiC, 0f, 1f, 1.0f));
+        }
         if (notifBanyakC != null) notifBanyakC.SetActive(false);
 
         yield return StartCoroutine(PlayDialog("Bodoh... bodoh.", "Kirana"));
@@ -241,24 +272,28 @@ public class Week7Manager : MonoBehaviour
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-        // Fade out pelan ke kamar kos gelap
         yield return StartCoroutine(FadeBlack(0f, 1f, 1.0f));
         if (laptopNilaiC != null) laptopNilaiC.SetActive(false);
         if (kamarC != null) kamarC.SetActive(true);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("barang_berantakan");
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.0f));
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("nafas_berat");
 
         yield return new WaitForSeconds(1.8f);
-        yield return StartCoroutine(ShowEndingTitle(
+        yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
             "ENDING C — DROWNED IN NOISE",
             "Tenggelam dalam kebisingan tanpa menyaring kebenaran hanya akan membuatmu lelah di arah yang salah."
         ));
     }
 
-    // ==========================================
-    // ENDING D — DO NOT DISTURB (PERMANENT)
-    // ==========================================
     IEnumerator SequenceEndingD()
     {
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(endingDBgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(null);
+        }
+
         if (endingDGroup != null) endingDGroup.SetActive(true);
         if (hpMatiD != null) hpMatiD.SetActive(true);
         if (notifEmail1D != null) notifEmail1D.SetActive(false);
@@ -270,33 +305,31 @@ public class Week7Manager : MonoBehaviour
 
         yield return StartCoroutine(FadeBlack(1f, 0f, 0.9f));
 
-        // Hp mati > getar
         yield return new WaitForSeconds(0.6f);
         yield return StartCoroutine(VibrateObject(hpMatiD, 0.45f, 15f));
         yield return new WaitForSeconds(0.5f);
 
-        // Bg hp notif dikit (Notif Email 1) > getar
         if (hpMatiD != null) hpMatiD.SetActive(false);
         if (notifEmail1D != null) notifEmail1D.SetActive(true);
         yield return new WaitForSeconds(0.4f);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("notif week 3,6, 7D");
         yield return StartCoroutine(VibrateObject(notifEmail1D, 0.45f, 15f));
         yield return new WaitForSeconds(0.6f);
 
-        // Bg hp notif banyak (Notif Email 2) > getar
         if (notifEmail1D != null) notifEmail1D.SetActive(false);
         if (notifEmail2D != null) notifEmail2D.SetActive(true);
         yield return new WaitForSeconds(0.4f);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("notif week 3,6, 7D");
         yield return StartCoroutine(VibrateObject(notifEmail2D, 0.5f, 17f));
         yield return new WaitForSeconds(0.6f);
 
-        // Tara telpon > getar
         if (notifEmail2D != null) notifEmail2D.SetActive(false);
         if (taraTelpD != null) taraTelpD.SetActive(true);
         yield return new WaitForSeconds(0.4f);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_telpon");
         yield return StartCoroutine(VibrateObject(taraTelpD, 0.6f, 18f));
         yield return new WaitForSeconds(0.7f);
 
-        // Meja kosong bg > fade in png pegang hp
         if (taraTelpD != null) taraTelpD.SetActive(false);
         if (mejaKosongD != null) mejaKosongD.SetActive(true);
         yield return new WaitForSeconds(0.7f);
@@ -310,30 +343,28 @@ public class Week7Manager : MonoBehaviour
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-        // Fade out ke kamar bg
         yield return StartCoroutine(FadeBlack(0f, 1f, 1.0f));
         if (mejaKosongD != null) mejaKosongD.SetActive(false);
         if (pegangHpD != null) pegangHpD.SetActive(false);
         if (kamarGelapD != null) kamarGelapD.SetActive(true);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("barang_berantakan");
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.0f));
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("nafas_berat");
 
         yield return new WaitForSeconds(1.8f);
-        yield return StartCoroutine(ShowEndingTitle(
+        yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
             "ENDING D — DO NOT DISTURB (PERMANENT)",
             "Mode 'Do Not Disturb' adalah jeda untuk memulihkan diri, bukan pelarian permanen dari kenyataan."
         ));
     }
 
-    // ==========================================
-    // HELPER FUNCTIONS
-    // ==========================================
     void ResetAllEndings()
     {
         GameObject[] groups = { endingAGroup, endingBGroup, endingCGroup, endingDGroup };
         foreach (var g in groups) if (g != null) g.SetActive(false);
     }
 
-    IEnumerator ShowEndingTitle(string title, string moralMessage)
+    IEnumerator ShowEndingTitleAndReturnToMenu(string title, string moralMessage)
     {
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
@@ -354,9 +385,34 @@ public class Week7Manager : MonoBehaviour
             }
             weekTitleText.color = new Color(1, 1, 1, 1f);
         }
+
+        yield return new WaitForSeconds(endingDisplayDuration);
+
+        if (weekTitleText != null)
+        {
+            for (float t = 0; t < 0.8f; t += Time.deltaTime)
+            {
+                weekTitleText.color = new Color(1, 1, 1, 1f - (t / 0.8f));
+                yield return null;
+            }
+            weekTitleText.gameObject.SetActive(false);
+        }
+
+        if (SaveManager.Instance != null)
+        {
+            SaveManager.Instance.ResetSaveData();
+        }
+
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.BackToMainMenu();
+        }
+        else
+        {
+            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+        }
     }
 
-    // Animasi getar standar (sama persis kaya Week 3 & Week 6)
     IEnumerator VibrateObject(GameObject target, float duration, float strength)
     {
         if (target == null) yield break;
@@ -373,7 +429,6 @@ public class Week7Manager : MonoBehaviour
         target.transform.localPosition = originalPos;
     }
 
-    // Animasi getar rusuh khusus notif banyak (Ending C)
     IEnumerator VibrateIntense(GameObject target, float duration, float maxStrength)
     {
         if (target == null) yield break;
@@ -384,7 +439,6 @@ public class Week7Manager : MonoBehaviour
         while (elapsed < duration)
         {
             float progress = elapsed / duration;
-            // Makin lama makin rusuh sebelum mereda di akhir
             float currentStrength = Mathf.Lerp(maxStrength * 0.6f, maxStrength, Mathf.Sin(progress * Mathf.PI));
             target.transform.localPosition = originalPos + (Vector3)Random.insideUnitCircle * currentStrength;
             target.transform.localRotation = Quaternion.Euler(0f, 0f, Random.Range(-1.8f, 1.8f));
@@ -449,7 +503,7 @@ public class Week7Manager : MonoBehaviour
         {
             if (!isTyping) break;
             dialogueText.text += c;
-            yield return new WaitForSeconds(0.04f);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.04f);
         }
 
         dialogueText.text = text;
@@ -461,6 +515,6 @@ public class Week7Manager : MonoBehaviour
     public void OnUserTap()
     {
         if (isTyping) isTyping = false;
-        else userTapped = true;
+        else { GameplaySettingsAndResume.Instance?.StopSFX(); userTapped = true; }
     }
 }

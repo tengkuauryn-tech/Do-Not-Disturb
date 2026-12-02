@@ -15,6 +15,8 @@ public class PrologManager : MonoBehaviour
     public GameObject hpSingleNotif;
     public GameObject hpHokNotif17;
     public GameObject statusPanel;
+    public GameObject btnOpenSettings;
+    public GameObject panelPauseSettings;
 
     [Header("Dialogue System")]
     public GameObject dialogBox;             
@@ -28,7 +30,7 @@ public class PrologManager : MonoBehaviour
     public float dialogueFadeDuration = 0.2f;
 
     [Header("Title Card Interlude")]
-    public TMP_Text week1TitleText;          // Drag 'Week1Title' (child dari BlackOverlay)
+    public TMP_Text week1TitleText;
 
     [Header("Section Parent")]
     public GameObject prologSection;
@@ -40,8 +42,9 @@ public class PrologManager : MonoBehaviour
     public float shakeDuration = 0.4f;
     public float shakeMagnitude = 15f;
 
-    [Header("Audio")]
-    public AudioSource sfxSource;
+    [Header("Audio Prolog")]
+    public AudioClip prologBgmClip;
+    public AudioClip prologAmbienceClip;
     public AudioClip alarmSFX;
     public AudioClip beepSFX;
 
@@ -54,9 +57,25 @@ public class PrologManager : MonoBehaviour
 
     private void Start()
     {
+        if (SaveManager.isContinuingGame && SaveManager.Instance != null && SaveManager.Instance.HasSaveData())
+        {
+            if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
+            if (blackOverlay != null)
+            {
+                blackOverlay.color = new Color(0f, 0f, 0f, 0f);
+                blackOverlay.gameObject.SetActive(false);
+            }
+            if (prologSection != null) prologSection.SetActive(false);
+            this.enabled = false;
+            return;
+        }
+
         csvData = CSVReader.Read(csvFileName);
 
         if (statusPanel != null) statusPanel.SetActive(false);
+        if (btnOpenSettings != null) btnOpenSettings.SetActive(false);
+        if (panelPauseSettings != null) panelPauseSettings.SetActive(false);
+
         if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
         if (dialogBox != null) dialogBox.SetActive(false);
         if (hpSingleNotif != null) hpSingleNotif.SetActive(false);
@@ -77,13 +96,8 @@ public class PrologManager : MonoBehaviour
         StartCoroutine(RunPrologFromCSV());
     }
 
-    // =========================================================
-    // MAIN PROLOG SEQUENCE
-    // =========================================================
-
     IEnumerator RunPrologFromCSV()
     {
-        // 1. Layar Hitam Awal
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
@@ -93,47 +107,36 @@ public class PrologManager : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        // 2. Play Percakapan Prolog
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(prologBgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(prologAmbienceClip);
+        }
+
         yield return StartCoroutine(PlayScene("SCENE_00_01"));
 
-        // 3. Sembunyikan Dialog Box & Matikan Tap Prolog
         yield return StartCoroutine(HideDialogBoxUtuh());
         if (hpHokNotif17 != null) hpHokNotif17.SetActive(false);
         if (dialogueButton != null) dialogueButton.gameObject.SetActive(false);
 
-        // 4. ANIMASI INTERLUDE / TITLE CARD WEEK 1 🎬
-        if (blackOverlay != null)
-        {
-            blackOverlay.gameObject.SetActive(true);
-        }
+        if (blackOverlay != null) blackOverlay.gameObject.SetActive(true);
 
-        // Fade Layar ke Hitam
         yield return StartCoroutine(FadeBlack(0f, 1f, smoothFadeDuration));
 
-        // Munculkan Teks 'Week 1 - Do Not Disturb'
-        if (week1TitleText != null) 
-            week1TitleText.gameObject.SetActive(true);
-
-        // Tahan Teks Title di Layar Hitam selama 2.5 Detik
+        if (week1TitleText != null) week1TitleText.gameObject.SetActive(true);
         yield return new WaitForSeconds(2.5f);
+        if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
 
-        // Sembunyikan Teks Title
-        if (week1TitleText != null) 
-            week1TitleText.gameObject.SetActive(false);
-
-        // 5. PINDAH KE WEEK 1
         if (prologSection != null) prologSection.SetActive(false);
 
-        if (week1Manager != null)
-        {
-            week1Manager.StartWeek1();
-        }
+        if (statusPanel != null) statusPanel.SetActive(true);
+        if (btnOpenSettings != null) btnOpenSettings.SetActive(true);
 
-        // Fade In dari Hitam ke Gameplay Week 1
+        if (week1Manager != null) week1Manager.StartWeek1();
+
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.5f));
 
         if (blackOverlay != null) blackOverlay.gameObject.SetActive(false);
-        if (statusPanel != null) statusPanel.SetActive(true);
     }
 
     IEnumerator PlayScene(string targetSceneID)
@@ -150,10 +153,12 @@ public class PrologManager : MonoBehaviour
                 string trigger = csvData[i]["TriggerAction"];
                 string sfx = csvData[i]["SFX"];
 
-                if (sfx == "alarm" && sfxSource != null && alarmSFX != null)
-                    sfxSource.PlayOneShot(alarmSFX);
-                else if (sfx == "beep" && sfxSource != null && beepSFX != null)
-                    sfxSource.PlayOneShot(beepSFX);
+                if (!string.IsNullOrEmpty(sfx) && GameplaySettingsAndResume.Instance != null)
+                {
+                    if (sfx == "alarm" && alarmSFX != null) GameplaySettingsAndResume.Instance.PlaySFX(alarmSFX);
+                    else if (sfx == "beep" && beepSFX != null) GameplaySettingsAndResume.Instance.PlaySFX(beepSFX);
+                    else GameplaySettingsAndResume.Instance.PlaySFXByName(sfx);
+                }
 
                 if (trigger == "FADE_IN_KAMAR")
                 {
@@ -244,7 +249,7 @@ public class PrologManager : MonoBehaviour
         foreach (char letter in text)
         {
             dialogueText.text += letter;
-            yield return new WaitForSeconds(typingSpeed);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
         }
 
         isTyping = false;

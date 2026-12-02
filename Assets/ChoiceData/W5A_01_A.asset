@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Buka diri (Romance)
   task: 0
-  stress: -8
+  stress: -5
   focus: 0
   energy: 10
   relSagara: 25

@@ -12,17 +12,17 @@ public class Week1Manager : MonoBehaviour
     public GameObject week1Section;
     public Week2Manager week2Manager;
     public GameObject statusPanel;
-    public SpotlightTutorial spotlightTutorial; // <-- Slot baru untuk Tutorial
+    public SpotlightTutorial spotlightTutorial;
 
     [Header("Phone Containers & Dynamic Chat Prefabs")]
     public GameObject phoneMainListChat;
     public GameObject phoneViewInsideChat;
     public GameObject phoneViewScreenOff;
     public Transform insidePhoneTransform;
-    public Transform chatContainer;             // Drag object ChatContainer (kosong)
-    public GameObject leftBubblePrefab;         // Prefab chat 1-on-1 kiri (Pak Hendra / Tara)
-    public GameObject rightBubblePrefab;        // Prefab chat kanan (Kirana)
-    public GameObject groupLeftBubblePrefab;    // Prefab chat grup kiri (dengan avatar)
+    public Transform chatContainer;
+    public GameObject leftBubblePrefab;
+    public GameObject rightBubblePrefab;
+    public GameObject groupLeftBubblePrefab;
     public float phoneZoomDuration = 0.35f;
     #endregion
 
@@ -85,7 +85,7 @@ public class Week1Manager : MonoBehaviour
     public Sprite dosenProfileSprite;
     public Sprite grupProfileSprite;
     public Sprite taraProfileSprite;
-    public Sprite anggotaGrupSprite;          // Avatar anggota grup lainnya di Option B
+    public Sprite anggotaGrupSprite;
 
     [Header("DND Mechanic Controls")]
     public Button dndToggleButton;
@@ -95,8 +95,9 @@ public class Week1Manager : MonoBehaviour
     public GameObject dndStatusIcon;
     [HideInInspector] public bool isDndActive = false;
 
-    [Header("Audio SFX")]
-    public AudioSource sfxSource;
+    [Header("Audio Week 1")]
+    public AudioClip week1BgmClip;
+    public AudioClip week1AmbienceClip;
     public AudioClip messageSFX;
     public AudioClip beepSFX;
 
@@ -115,8 +116,34 @@ public class Week1Manager : MonoBehaviour
     #region INITIALIZATION
     public void StartWeek1()
     {
+        // Deteksi status Continue dari SaveManager maupun PlayerPrefs
+        bool fromContinue = SaveManager.isContinuingGame || PlayerPrefs.GetInt("IsContinue", 0) == 1;
+
+        // Reset flag agar tidak terbawa ke Week 2
+        SaveManager.isContinuingGame = false;
+        PlayerPrefs.SetInt("IsContinue", 0);
+        PlayerPrefs.Save();
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(!fromContinue);
+
+        if (SaveManager.Instance != null)
+            SaveManager.Instance.SaveProgressAtWeekStart(1);
+
+        if (GameplaySettingsAndResume.Instance != null)
+        {
+            GameplaySettingsAndResume.Instance.PlayBGM(week1BgmClip);
+            GameplaySettingsAndResume.Instance.PlayAmbience(week1AmbienceClip);
+        }
+
         if (week1Section != null) week1Section.SetActive(true);
-        if (statusPanel != null) statusPanel.SetActive(true);
+
+        if (!fromContinue)
+        {
+            if (statusPanel != null) statusPanel.SetActive(true);
+            GameObject btnSettings = GameObject.Find("GLOBAL UI/Btn_OpenSettings");
+            if (btnSettings != null) btnSettings.SetActive(true);
+        }
 
         hasPlayedTutorial = false;
         csvData = CSVReader.Read(csvFileName);
@@ -128,8 +155,79 @@ public class Week1Manager : MonoBehaviour
             invisibleTapButton.onClick.AddListener(OnUserTap);
         }
 
-        ResetToMainList();
-        RunBranch(PlaySceneFromCSV("SCENE_01_01"));
+        ResetToMainList(fromContinue);
+
+        if (fromContinue)
+            RunBranch(ContinueWeek1Sequence());
+        else
+            RunBranch(PlaySceneFromCSV("SCENE_01_01"));
+    }
+
+    private IEnumerator ContinueWeek1Sequence()
+    {
+        if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
+
+        // Pastikan HP & pilihan tersembunyi selama Title Card Week 1 tampil
+        if (phoneMainListChat != null) phoneMainListChat.SetActive(false);
+        if (choicePanelCanvasGroup != null) SetChoicePanelActive(choicePanelCanvasGroup, false);
+
+        if (blackOverlay != null)
+        {
+            blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
+            blackOverlay.color = new Color(0f, 0f, 0f, 1f);
+        }
+
+        if (interludeText != null)
+        {
+            interludeText.gameObject.SetActive(true);
+            interludeText.transform.SetAsLastSibling();
+            interludeText.text = "Week 1 - Do Not Disturb";
+            interludeText.color = Color.white;
+        }
+
+        yield return new WaitForSeconds(2.5f);
+
+        if (interludeText != null)
+        {
+            interludeText.text = "";
+            interludeText.gameObject.SetActive(false);
+        }
+
+        // Aktifkan tampilan HP tepat sebelum layar hitam memudar
+        if (phoneMainListChat != null) phoneMainListChat.SetActive(true);
+        if (choicePanelCanvasGroup != null)
+        {
+            SetChoicePanelActive(choicePanelCanvasGroup, true);
+            if (optionCanvasGroups != null)
+            {
+                foreach (CanvasGroup cg in optionCanvasGroups)
+                {
+                    if (cg != null)
+                    {
+                        cg.gameObject.SetActive(true);
+                        cg.interactable = false;
+                        cg.blocksRaycasts = false;
+                        cg.alpha = 0f;
+                    }
+                }
+            }
+        }
+
+        if (blackOverlay != null)
+        {
+            yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 1.5f));
+            blackOverlay.gameObject.SetActive(false);
+        }
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+
+        if (statusPanel != null) statusPanel.SetActive(true);
+        GameObject btnSettings = GameObject.Find("GLOBAL UI/Btn_OpenSettings");
+        if (btnSettings != null) btnSettings.SetActive(true);
+
+        yield return StartCoroutine(PlaySceneFromCSV("SCENE_01_01"));
     }
 
     private void RunBranch(IEnumerator routine)
@@ -167,8 +265,12 @@ public class Week1Manager : MonoBehaviour
             string sfx = csvData[i]["SFX"];
             string nextScene = csvData[i]["NextSceneID"];
 
-            if (sfx == "beep") PlaySFX(beepSFX);
-            else if (sfx == "message") PlaySFX(messageSFX);
+            if (!string.IsNullOrEmpty(sfx))
+            {
+                if (sfx == "beep") PlaySFX(beepSFX);
+                else if (sfx == "message") PlaySFX(messageSFX);
+                else if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.PlaySFXByName(sfx);
+            }
 
             if (trigger == "SHOW_CHAT_DOSEN") { HideDialogBoxInstant(); yield return StartCoroutine(RunOptionASequence()); yield break; }
             if (trigger == "SHOW_CHAT_GRUP") { HideDialogBoxInstant(); yield return StartCoroutine(RunOptionBSequence()); yield break; }
@@ -189,16 +291,13 @@ public class Week1Manager : MonoBehaviour
                 HideDialogBoxInstant();
                 if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-                // Tunggu semua tombol pilihan selesai muncul dulu
                 yield return StartCoroutine(AnimateButtonsStaggered(optionCanvasGroups));
 
-                // Jalankan Spotlight Tutorial sekali setelah pilihan muncul
                 if (!hasPlayedTutorial && spotlightTutorial != null)
                 {
                     hasPlayedTutorial = true;
                     yield return StartCoroutine(spotlightTutorial.PlayTutorial());
 
-                    // Kembalikan listener Invisible Tap Area ke fungsi dialog normal
                     if (invisibleTapButton != null)
                     {
                         invisibleTapButton.onClick.RemoveAllListeners();
@@ -269,13 +368,19 @@ public class Week1Manager : MonoBehaviour
         if (phoneViewInsideChat != null) phoneViewInsideChat.SetActive(false);
         if (tablePhoneView != null) tablePhoneView.SetActive(true);
         if (tablePhoneNotifOn != null) tablePhoneNotifOn.SetActive(false);
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("taruh_hp");
 
         yield return new WaitForSeconds(1.0f);
 
         if (blackOverlay != null) blackOverlay.gameObject.SetActive(true);
         yield return StartCoroutine(FadeImageAlpha(blackOverlay, 0f, 1f, 0.5f));
 
-        if (interludeText != null) { interludeText.text = "Beberapa saat kemudian..."; interludeText.gameObject.SetActive(true); }
+        if (interludeText != null)
+        {
+            interludeText.text = "Beberapa saat kemudian...";
+            interludeText.gameObject.SetActive(true);
+        }
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("suara_jam");
         yield return new WaitForSeconds(2.0f);
         if (interludeText != null) interludeText.gameObject.SetActive(false);
 
@@ -285,6 +390,7 @@ public class Week1Manager : MonoBehaviour
         yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 0.5f));
         if (blackOverlay != null) blackOverlay.gameObject.SetActive(false);
 
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("notif");
         PlaySFX(beepSFX);
         yield return new WaitForSeconds(0.3f);
 
@@ -372,7 +478,7 @@ public class Week1Manager : MonoBehaviour
     }
     #endregion
 
-    #region SCENE 01.03 - PAK HENDRA (DIALOG LENGKAP + KEDIP 0.1s) & TRANSISI WEEK 2
+    #region SCENE 01.03 - PAK HENDRA & TRANSISI WEEK 2
     private void SetScene1_3Setup()
     {
         if (phoneViewInsideChat != null) phoneViewInsideChat.SetActive(false);
@@ -396,7 +502,6 @@ public class Week1Manager : MonoBehaviour
     {
         SetScene1_3Setup();
 
-        // 3 Dialog Pak Hendra dijalankan utuh satu per satu tanpa kepotong
         yield return StartCoroutine(ShowDialogueWithTyping("Pak Hendra", "Sebelum mulai, Saya ingin mengingatkan satu hal."));
         yield return StartCoroutine(WaitForTap());
 
@@ -419,12 +524,9 @@ public class Week1Manager : MonoBehaviour
     public void OnSelectOption3A() { HideDialogBoxInstant(); SetChoicePanelActive(choicePanel1_3CanvasGroup, false); RunBranch(RunOption3ASequence()); }
     IEnumerator RunOption3ASequence()
     {
-        // Transisi kedip cepat 0.1s sebelum muncul visual aksi Kirana
         yield return StartCoroutine(QuickBlinkTransition(0.1f, () => ShowActionOverlay(spriteMcCatat)));
-
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("menulis");
         yield return new WaitForSeconds(1.5f);
-
-        // Kedip cepat 0.1s balik ke pose Pak Hendra
         yield return StartCoroutine(QuickBlinkTransition(0.1f, () => HideActionOverlayAndSetHendra(hendraPraiseSprite)));
 
         yield return StartCoroutine(ShowDialogueWithTyping("Pak Hendra", "Bagus Kirana, lanjutkan"));
@@ -436,9 +538,7 @@ public class Week1Manager : MonoBehaviour
     IEnumerator RunOption3BSequence()
     {
         yield return StartCoroutine(QuickBlinkTransition(0.1f, () => ShowActionOverlay(spriteMcLihatHp)));
-
         yield return new WaitForSeconds(1.5f);
-
         yield return StartCoroutine(QuickBlinkTransition(0.1f, () => HideActionOverlayAndSetHendra(hendraSilentStareSprite)));
 
         yield return StartCoroutine(ShowDialogueWithTyping("Kirana", "(Pak Hendra berhenti sebentar, menatap Kirana tanpa berkata apa-apa)"));
@@ -450,12 +550,10 @@ public class Week1Manager : MonoBehaviour
     IEnumerator RunOption3CSequence()
     {
         yield return StartCoroutine(QuickBlinkTransition(0.1f, () => ShowActionOverlay(spriteMcAngkatTangan)));
-
         yield return StartCoroutine(ShowDialogueWithTyping("Kirana", "Maaf pak, izin bertanya. Kalau kita mendapatkan informasi seperti itu, mending diam saja atau bagaimana ya pak?"));
         yield return StartCoroutine(WaitForTap());
 
         yield return StartCoroutine(QuickBlinkTransition(0.1f, () => HideActionOverlayAndSetHendra(hendraTegasSprite)));
-
         yield return StartCoroutine(ShowDialogueWithTyping("Pak Hendra", "Tanya sumber pertama. Jangan ikut menyebarkan sesuatu yang bahkan belum kamu pahami."));
         yield return StartCoroutine(WaitForTap());
         yield return StartCoroutine(TransitionToWeek2());
@@ -510,7 +608,8 @@ public class Week1Manager : MonoBehaviour
                 Canvas.ForceUpdateCanvases();
                 LayoutRebuilder.ForceRebuildLayoutImmediate(bubble.GetComponent<RectTransform>());
                 LayoutRebuilder.ForceRebuildLayoutImmediate(chatContainer.GetComponent<RectTransform>());
-                yield return new WaitForSeconds(0.035f);
+                int spd = PlayerPrefs.GetInt("TextSpeed", 1);
+                yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.035f);
             }
 
             bubbleText.text = fullTextHolder;
@@ -520,6 +619,7 @@ public class Week1Manager : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         LayoutRebuilder.ForceRebuildLayoutImmediate(bubble.GetComponent<RectTransform>());
         LayoutRebuilder.ForceRebuildLayoutImmediate(chatContainer.GetComponent<RectTransform>());
+        GameplaySettingsAndResume.Instance?.PlaySFXByName("kirim_chat");
         PlaySFX(messageSFX);
     }
 
@@ -548,6 +648,7 @@ public class Week1Manager : MonoBehaviour
             if (phoneCg == null) phoneCg = phoneViewInsideChat.AddComponent<CanvasGroup>();
 
             phoneViewInsideChat.SetActive(true);
+            GameplaySettingsAndResume.Instance?.PlaySFXByName("buka_chat");
             if (fadeInPhone)
             {
                 phoneCg.alpha = 0f;
@@ -595,11 +696,9 @@ public class Week1Manager : MonoBehaviour
             blackOverlay.gameObject.SetActive(false);
         }
 
-        // Langsung mulai sequence Pak Hendra setelah layar terbuka penuh
         RunBranch(RunScene0103HendraSequence());
     }
 
-    // Helper kedip cepat 0.1 detik (fade out 0.1s -> ganti visual -> fade in 0.1s)
     private IEnumerator QuickBlinkTransition(float halfDuration, System.Action onMidBlink)
     {
         if (blackOverlay != null)
@@ -656,7 +755,8 @@ public class Week1Manager : MonoBehaviour
         {
             if (!isTyping) break;
             if (dialogueText != null) dialogueText.text += letter;
-            yield return new WaitForSeconds(typingSpeed);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1);
+            yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
         }
 
         if (dialogueText != null) dialogueText.text = fullTextHolder;
@@ -686,7 +786,7 @@ public class Week1Manager : MonoBehaviour
         dialogPanel.SetActive(false);
     }
 
-    public void OnUserTap() { if (isTyping) isTyping = false; else userTapped = true; }
+    public void OnUserTap() { if (isTyping) isTyping = false; else { GameplaySettingsAndResume.Instance?.StopSFX(); userTapped = true; } }
     IEnumerator WaitForTap() { userTapped = false; while (!userTapped) yield return null; userTapped = false; }
 
     private void EnsureTapButtonActive()
@@ -694,10 +794,20 @@ public class Week1Manager : MonoBehaviour
         if (invisibleTapButton != null) { invisibleTapButton.gameObject.SetActive(true); invisibleTapButton.transform.SetAsLastSibling(); }
     }
 
-    public void ResetToMainList()
+    public void ResetToMainList(bool isFromContinue = false)
     {
+        if (!isFromContinue)
+        {
+            if (blackOverlay != null)
+            {
+                blackOverlay.color = new Color(blackOverlay.color.r, blackOverlay.color.g, blackOverlay.color.b, 0f);
+                blackOverlay.gameObject.SetActive(false);
+            }
+            if (interludeText != null) interludeText.gameObject.SetActive(false);
+        }
+
         if (week1Section != null) week1Section.SetActive(true);
-        if (phoneMainListChat != null) phoneMainListChat.SetActive(true);
+        if (phoneMainListChat != null) phoneMainListChat.SetActive(!isFromContinue);
         if (phoneViewInsideChat != null)
         {
             CanvasGroup phoneCg = phoneViewInsideChat.GetComponent<CanvasGroup>();
@@ -716,7 +826,7 @@ public class Week1Manager : MonoBehaviour
         if (dndToggleImage != null && dndOffSprite != null) dndToggleImage.sprite = dndOffSprite;
 
         ClearChatContainer();
-        SetChoicePanelActive(choicePanelCanvasGroup, true);
+        SetChoicePanelActive(choicePanelCanvasGroup, !isFromContinue);
         SetChoicePanelActive(choicePanelTaraCanvasGroup, false);
         SetChoicePanelActive(choicePanel1_3CanvasGroup, false);
 
@@ -775,6 +885,10 @@ public class Week1Manager : MonoBehaviour
         cg.blocksRaycasts = state;
     }
 
-    private void PlaySFX(AudioClip clip) { if (sfxSource != null && clip != null) sfxSource.PlayOneShot(clip); }
+    private void PlaySFX(AudioClip clip)
+    {
+        if (GameplaySettingsAndResume.Instance != null && clip != null)
+            GameplaySettingsAndResume.Instance.PlaySFX(clip);
+    }
     #endregion
 }
