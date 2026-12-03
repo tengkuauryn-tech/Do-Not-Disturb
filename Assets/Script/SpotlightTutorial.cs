@@ -222,11 +222,15 @@ public class SpotlightTutorial : MonoBehaviour
     {
         if (target == null) yield break;
 
+        float halfW = canvasRect.rect.width * 0.5f;
+        float halfH = canvasRect.rect.height * 0.5f;
+        float safeMargin = frameExtraOffset + 6f;
+
         Rect targetRect = GetVisualBoundsInCanvas(target);
-        targetRect.xMin -= (padding + extraScale);
-        targetRect.xMax += (padding + extraScale + extraRight);
-        targetRect.yMin -= (padding + extraScale);
-        targetRect.yMax += (padding + extraScale + extraTop);
+        targetRect.xMin = Mathf.Max(-halfW + safeMargin, targetRect.xMin - (padding + extraScale));
+        targetRect.xMax = Mathf.Min(halfW - safeMargin, targetRect.xMax + (padding + extraScale + extraRight));
+        targetRect.yMin = Mathf.Max(-halfH + safeMargin, targetRect.yMin - (padding + extraScale));
+        targetRect.yMax = Mathf.Min(halfH - safeMargin, targetRect.yMax + (padding + extraScale + extraTop));
 
         if (moveDialog && dialogBoxRect != null)
         {
@@ -274,31 +278,32 @@ public class SpotlightTutorial : MonoBehaviour
     {
         float halfW = canvasRect.rect.width * 0.5f;
         float halfH = canvasRect.rect.height * 0.5f;
+        float bleed = 100f; // Lebihkan 100px ke luar layar agar tidak ada celah garis putih di pinggir
 
         if (darkTop != null)
         {
-            float topH = Mathf.Max(0f, halfH - hole.yMax);
+            float topH = Mathf.Max(0f, (halfH + bleed) - hole.yMax);
             darkTop.anchoredPosition = new Vector2(0f, hole.yMax + topH * 0.5f);
-            darkTop.sizeDelta = new Vector2(canvasRect.rect.width, topH);
+            darkTop.sizeDelta = new Vector2(canvasRect.rect.width + bleed * 2f, topH);
         }
 
         if (darkBottom != null)
         {
-            float botH = Mathf.Max(0f, hole.yMin - (-halfH));
+            float botH = Mathf.Max(0f, hole.yMin - (-halfH - bleed));
             darkBottom.anchoredPosition = new Vector2(0f, hole.yMin - botH * 0.5f);
-            darkBottom.sizeDelta = new Vector2(canvasRect.rect.width, botH);
+            darkBottom.sizeDelta = new Vector2(canvasRect.rect.width + bleed * 2f, botH);
         }
 
         if (darkLeft != null)
         {
-            float leftW = Mathf.Max(0f, hole.xMin - (-halfW));
+            float leftW = Mathf.Max(0f, hole.xMin - (-halfW - bleed));
             darkLeft.anchoredPosition = new Vector2(hole.xMin - leftW * 0.5f, hole.center.y);
             darkLeft.sizeDelta = new Vector2(leftW, hole.height);
         }
 
         if (darkRight != null)
         {
-            float rightW = Mathf.Max(0f, halfW - hole.xMax);
+            float rightW = Mathf.Max(0f, (halfW + bleed) - hole.xMax);
             darkRight.anchoredPosition = new Vector2(hole.xMax + rightW * 0.5f, hole.center.y);
             darkRight.sizeDelta = new Vector2(rightW, hole.height);
         }
@@ -312,7 +317,6 @@ public class SpotlightTutorial : MonoBehaviour
             );
         }
     }
-
     private Rect GetVisualBoundsInCanvas(RectTransform root)
     {
         Vector3[] corners = new Vector3[4];

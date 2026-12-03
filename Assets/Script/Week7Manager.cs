@@ -232,31 +232,18 @@ public class Week7Manager : MonoBehaviour
             GameplaySettingsAndResume.Instance.PlayAmbience(endingCAmbienceClip);
         }
 
-        if (endingCGroup != null) endingCGroup.SetActive(true);
-        if (hpMatiC != null) hpMatiC.SetActive(true);
-        if (notifDikitC != null) notifDikitC.SetActive(false);
-        if (notifBanyakC != null) notifBanyakC.SetActive(false);
-        if (laptopNilaiC != null) laptopNilaiC.SetActive(false);
-        if (kamarC != null) kamarC.SetActive(false);
-
-        yield return StartCoroutine(FadeBlack(1f, 0f, 0.9f));
-
-        yield return StartCoroutine(PlayDialog("Haruskah aku menyalakan kembali hp ku", "Kirana"));
-        if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
-        if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
-
         if (hpMatiC != null) hpMatiC.SetActive(false);
         if (notifDikitC != null) notifDikitC.SetActive(true);
         yield return new WaitForSeconds(0.4f);
         GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
-        yield return StartCoroutine(VibrateObject(notifDikitC, 0.45f, 15f));
+        yield return StartCoroutine(VibrateObject(notifDikitC, 0.4f, 15f));
         yield return new WaitForSeconds(0.6f);
 
         if (notifDikitC != null) notifDikitC.SetActive(false);
         if (notifBanyakC != null) notifBanyakC.SetActive(true);
         yield return new WaitForSeconds(0.25f);
         GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
-        yield return StartCoroutine(VibrateIntense(notifBanyakC, 0.95f, 24f));
+        yield return StartCoroutine(VibrateObject(notifBanyakC, 0.4f, 15f));
         yield return new WaitForSeconds(0.8f);
 
         if (laptopNilaiC != null)

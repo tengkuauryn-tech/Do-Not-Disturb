@@ -598,6 +598,12 @@ public class Week2Manager : MonoBehaviour
     public void OnSelectOption2A() 
     { 
         isPathDistant = true; // Sagara dikunci di Week 3!
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("path_close");
+            if (!StatManager.Instance.flagsPemain.Contains("path_distant"))
+                StatManager.Instance.flagsPemain.Add("path_distant");
+        }
         DisableChoicePanelWeek2(); 
         if (activeSceneCoroutine != null) StopCoroutine(activeSceneCoroutine); 
         activeSceneCoroutine = StartCoroutine(PlaySceneFromCSV("CHOICE_02_A")); 
@@ -605,7 +611,13 @@ public class Week2Manager : MonoBehaviour
 
     public void OnSelectOption2B() 
     { 
-        isPathDistant = false; // Reset ke Netral
+        isPathDistant = false; // Path Close / Netral
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("path_distant");
+            if (!StatManager.Instance.flagsPemain.Contains("path_close"))
+                StatManager.Instance.flagsPemain.Add("path_close");
+        }
         DisableChoicePanelWeek2(); 
         if (activeSceneCoroutine != null) StopCoroutine(activeSceneCoroutine); 
         activeSceneCoroutine = StartCoroutine(PlaySceneFromCSV("CHOICE_02_B")); 
@@ -613,12 +625,17 @@ public class Week2Manager : MonoBehaviour
 
     public void OnSelectOption2C() 
     { 
-        isPathDistant = false; // Reset ke Akrab/Close
+        isPathDistant = false; // Path Close / Akrab
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("path_distant");
+            if (!StatManager.Instance.flagsPemain.Contains("path_close"))
+                StatManager.Instance.flagsPemain.Add("path_close");
+        }
         DisableChoicePanelWeek2(); 
         if (activeSceneCoroutine != null) StopCoroutine(activeSceneCoroutine); 
         activeSceneCoroutine = StartCoroutine(PlaySceneFromCSV("CHOICE_02_C")); 
     }
-
     private void DisableChoicePanelWeek2()
     {
         if (choicePanelWeek2 != null) { choicePanelWeek2.alpha = 0f; choicePanelWeek2.interactable = false; choicePanelWeek2.blocksRaycasts = false; choicePanelWeek2.gameObject.SetActive(false); }

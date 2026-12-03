@@ -163,12 +163,16 @@ public class Week4Manager : MonoBehaviour
         yield return StartCoroutine(StartSagaraChatBranch());
     }
 
-    private bool IsPathClose()
+   private bool IsPathClose()
     {
+        if (Week2Manager.isPathDistant) return false;
+
         if (StatManager.Instance != null)
         {
-            return StatManager.Instance.PunyaFlag("path_close");
+            if (StatManager.Instance.PunyaFlag("path_distant")) return false;
+            if (StatManager.Instance.PunyaFlag("path_close")) return true;
         }
+
         return !Week2Manager.isPathDistant;
     }
 

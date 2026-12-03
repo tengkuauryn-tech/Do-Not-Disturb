@@ -116,8 +116,13 @@ public class Week1Manager : MonoBehaviour
     #region INITIALIZATION
     public void StartWeek1()
     {
-        // Deteksi status Continue dari SaveManager maupun PlayerPrefs
-        bool fromContinue = SaveManager.isContinuingGame || PlayerPrefs.GetInt("IsContinue", 0) == 1;
+        StartWeek1(false);
+    }
+
+    public void StartWeek1(bool forceContinue)
+    {
+        // Deteksi status Continue dari parameter, SaveManager, maupun PlayerPrefs
+        bool fromContinue = forceContinue || SaveManager.isContinuingGame || PlayerPrefs.GetInt("IsContinue", 0) == 1;
 
         // Reset flag agar tidak terbawa ke Week 2
         SaveManager.isContinuingGame = false;
@@ -163,38 +168,49 @@ public class Week1Manager : MonoBehaviour
             RunBranch(PlaySceneFromCSV("SCENE_01_01"));
     }
 
-    private IEnumerator ContinueWeek1Sequence()
+   private IEnumerator ContinueWeek1Sequence()
     {
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
-        // Pastikan HP & pilihan tersembunyi selama Title Card Week 1 tampil
         if (phoneMainListChat != null) phoneMainListChat.SetActive(false);
         if (choicePanelCanvasGroup != null) SetChoicePanelActive(choicePanelCanvasGroup, false);
 
-        if (blackOverlay != null)
+        PrologManager pm = GameplaySettingsAndResume.Instance != null ? GameplaySettingsAndResume.Instance.prologManager : null;
+        Image overlayToUse = blackOverlay != null ? blackOverlay :
+            (pm != null && pm.blackOverlay != null ? pm.blackOverlay :
+            (GameplaySettingsAndResume.Instance != null ? GameplaySettingsAndResume.Instance.blackOverlay : null));
+        TMP_Text titleToUse = interludeText != null ? interludeText : (pm != null ? pm.week1TitleText : null);
+
+        if (overlayToUse != null)
         {
-            blackOverlay.gameObject.SetActive(true);
-            blackOverlay.transform.SetAsLastSibling();
-            blackOverlay.color = new Color(0f, 0f, 0f, 1f);
+            overlayToUse.gameObject.SetActive(true);
+            overlayToUse.transform.SetAsLastSibling();
+            overlayToUse.color = new Color(0f, 0f, 0f, 1f);
         }
 
-        if (interludeText != null)
+        if (titleToUse != null)
         {
-            interludeText.gameObject.SetActive(true);
-            interludeText.transform.SetAsLastSibling();
-            interludeText.text = "Week 1 - Do Not Disturb";
-            interludeText.color = Color.white;
+            Transform originalParent = titleToUse.transform.parent;
+            // Pindahkan parent DULU sebelum SetActive(true) agar tidak ikut mati jika prologSection nonaktif!
+            if (overlayToUse != null && titleToUse.transform.parent != overlayToUse.transform.parent)
+            {
+                titleToUse.transform.SetParent(overlayToUse.transform.parent, true);
+            }
+            titleToUse.gameObject.SetActive(true);
+            titleToUse.transform.SetAsLastSibling();
+            titleToUse.color = Color.white;
+
+            yield return new WaitForSeconds(2.5f);
+
+            titleToUse.gameObject.SetActive(false);
+            titleToUse.transform.SetParent(originalParent, true);
+        }
+        else
+        {
+            yield return new WaitForSeconds(2.5f);
         }
 
-        yield return new WaitForSeconds(2.5f);
-
-        if (interludeText != null)
-        {
-            interludeText.text = "";
-            interludeText.gameObject.SetActive(false);
-        }
-
-        // Aktifkan tampilan HP tepat sebelum layar hitam memudar
+        // Aktifkan tampilan HP di belakang layar hitam
         if (phoneMainListChat != null) phoneMainListChat.SetActive(true);
         if (choicePanelCanvasGroup != null)
         {
@@ -214,10 +230,11 @@ public class Week1Manager : MonoBehaviour
             }
         }
 
-        if (blackOverlay != null)
+        if (overlayToUse != null)
         {
-            yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 1.5f));
-            blackOverlay.gameObject.SetActive(false);
+            overlayToUse.transform.SetAsLastSibling();
+            yield return StartCoroutine(FadeImageAlpha(overlayToUse, 1f, 0f, 1.5f));
+            overlayToUse.gameObject.SetActive(false);
         }
 
         if (GameplaySettingsAndResume.Instance != null)

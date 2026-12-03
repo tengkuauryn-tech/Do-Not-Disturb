@@ -57,19 +57,50 @@ public class PrologManager : MonoBehaviour
 
     private void Start()
     {
-        if (SaveManager.isContinuingGame && SaveManager.Instance != null && SaveManager.Instance.HasSaveData())
+        bool isContinue = SaveManager.isContinuingGame || PlayerPrefs.GetInt("IsContinue", 0) == 1;
+
+        if (isContinue)
         {
-            if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
-            if (blackOverlay != null)
+            int savedWeek = (SaveManager.Instance != null && SaveManager.Instance.HasSaveData())
+                ? SaveManager.Instance.GetSavedWeek()
+                : 1;
+
+            // Jika Continue dari Week 2 atau lebih tinggi, langsung matikan Prolog
+            if (savedWeek >= 2)
             {
-                blackOverlay.color = new Color(0f, 0f, 0f, 0f);
-                blackOverlay.gameObject.SetActive(false);
+                if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
+                if (blackOverlay != null)
+                {
+                    blackOverlay.color = new Color(0f, 0f, 0f, 0f);
+                    blackOverlay.gameObject.SetActive(false);
+                }
+                if (prologSection != null) prologSection.SetActive(false);
+                this.enabled = false;
+                return;
             }
-            if (prologSection != null) prologSection.SetActive(false);
-            this.enabled = false;
+
+            // Jika Continue di Week 1: lewati adegan prolog, langsung tampilkan Title Card Week 1!
+            SaveManager.isContinuingGame = false;
+            PlayerPrefs.SetInt("IsContinue", 0);
+            PlayerPrefs.Save();
+
+            if (statusPanel != null) statusPanel.SetActive(false);
+            if (btnOpenSettings != null) btnOpenSettings.SetActive(false);
+            if (panelPauseSettings != null) panelPauseSettings.SetActive(false);
+            if (dialogBox != null) dialogBox.SetActive(false);
+            if (hpSingleNotif != null) hpSingleNotif.SetActive(false);
+            if (hpHokNotif17 != null) hpHokNotif17.SetActive(false);
+            if (backgroundImage != null) backgroundImage.gameObject.SetActive(false);
+            if (dialogueButton != null) dialogueButton.gameObject.SetActive(false);
+
+            if (week1Manager != null && week1Manager.week1Section != null)
+                week1Manager.week1Section.SetActive(false);
+
+            StartCoroutine(SkipPrologStraightToWeek1Title());
             return;
         }
 
+        // --- ALUR NEW GAME NORMAL ---
         csvData = CSVReader.Read(csvFileName);
 
         if (statusPanel != null) statusPanel.SetActive(false);
@@ -94,6 +125,46 @@ public class PrologManager : MonoBehaviour
         }
 
         StartCoroutine(RunPrologFromCSV());
+    }
+
+    private IEnumerator SkipPrologStraightToWeek1Title()
+    {
+        if (blackOverlay != null)
+        {
+            blackOverlay.gameObject.SetActive(true);
+            blackOverlay.color = new Color(0f, 0f, 0f, 1f);
+            blackOverlay.raycastTarget = false;
+        }
+
+        if (week1TitleText != null)
+        {
+            week1TitleText.gameObject.SetActive(true);
+        }
+
+        yield return new WaitForSeconds(2.5f);
+
+        if (week1TitleText != null)
+        {
+            week1TitleText.gameObject.SetActive(false);
+        }
+
+        if (prologSection != null) prologSection.SetActive(false);
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+
+        if (statusPanel != null) statusPanel.SetActive(true);
+        if (btnOpenSettings != null) btnOpenSettings.SetActive(true);
+
+        if (week1Manager != null)
+        {
+            week1Manager.gameObject.SetActive(true);
+            week1Manager.StartWeek1(false); // Langsung masuk gameplay Week 1 setelah title card tampil!
+        }
+
+        yield return StartCoroutine(FadeBlack(1f, 0f, 1.5f));
+
+        if (blackOverlay != null) blackOverlay.gameObject.SetActive(false);
     }
 
     IEnumerator RunPrologFromCSV()
@@ -132,7 +203,7 @@ public class PrologManager : MonoBehaviour
         if (statusPanel != null) statusPanel.SetActive(true);
         if (btnOpenSettings != null) btnOpenSettings.SetActive(true);
 
-        if (week1Manager != null) week1Manager.StartWeek1();
+        if (week1Manager != null) week1Manager.StartWeek1(false);
 
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.5f));
 
@@ -249,7 +320,8 @@ public class PrologManager : MonoBehaviour
         foreach (char letter in text)
         {
             dialogueText.text += letter;
-            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1);
+            yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
         }
 
         isTyping = false;

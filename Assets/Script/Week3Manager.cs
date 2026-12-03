@@ -252,7 +252,10 @@ public class Week3Manager : MonoBehaviour
             Button btn2 = optionCanvasGroups[2] != null ? optionCanvasGroups[2].GetComponent<Button>() : null;
             Button btn3 = optionCanvasGroups[3] != null ? optionCanvasGroups[3].GetComponent<Button>() : null;
 
-            if (Week2Manager.isPathDistant)
+            bool isDistant = Week2Manager.isPathDistant ||
+                             (StatManager.Instance != null && StatManager.Instance.PunyaFlag("path_distant"));
+
+            if (isDistant)
             {
                 SetButtonContent(btn1, "A. Ambil alih tugas Tara", OnSelectOption3A);
                 SetButtonContent(btn2, "B. Abaikan pesan & tidur", OnSelectOption3C);
