@@ -57,19 +57,50 @@ public class PrologManager : MonoBehaviour
 
     private void Start()
     {
-        if (SaveManager.isContinuingGame && SaveManager.Instance != null && SaveManager.Instance.HasSaveData())
+        bool isContinue = SaveManager.isContinuingGame || PlayerPrefs.GetInt("IsContinue", 0) == 1;
+
+        if (isContinue)
         {
-            if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
-            if (blackOverlay != null)
+            int savedWeek = (SaveManager.Instance != null && SaveManager.Instance.HasSaveData())
+                ? SaveManager.Instance.GetSavedWeek()
+                : 1;
+
+            // Jika Continue dari Week 2 atau lebih tinggi, langsung matikan Prolog
+            if (savedWeek >= 2)
             {
-                blackOverlay.color = new Color(0f, 0f, 0f, 0f);
-                blackOverlay.gameObject.SetActive(false);
+                if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
+                if (blackOverlay != null)
+                {
+                    blackOverlay.color = new Color(0f, 0f, 0f, 0f);
+                    blackOverlay.gameObject.SetActive(false);
+                }
+                if (prologSection != null) prologSection.SetActive(false);
+                this.enabled = false;
+                return;
             }
-            if (prologSection != null) prologSection.SetActive(false);
-            this.enabled = false;
+
+            // Jika Continue di Week 1: lewati adegan prolog, langsung tampilkan Title Card Week 1!
+            SaveManager.isContinuingGame = false;
+            PlayerPrefs.SetInt("IsContinue", 0);
+            PlayerPrefs.Save();
+
+            if (statusPanel != null) statusPanel.SetActive(false);
+            if (btnOpenSettings != null) btnOpenSettings.SetActive(false);
+            if (panelPauseSettings != null) panelPauseSettings.SetActive(false);
+            if (dialogBox != null) dialogBox.SetActive(false);
+            if (hpSingleNotif != null) hpSingleNotif.SetActive(false);
+            if (hpHokNotif17 != null) hpHokNotif17.SetActive(false);
+            if (backgroundImage != null) backgroundImage.gameObject.SetActive(false);
+            if (dialogueButton != null) dialogueButton.gameObject.SetActive(false);
+
+            if (week1Manager != null && week1Manager.week1Section != null)
+                week1Manager.week1Section.SetActive(false);
+
+            StartCoroutine(SkipPrologStraightToWeek1Title());
             return;
         }
 
+        // --- ALUR NEW GAME NORMAL ---
         csvData = CSVReader.Read(csvFileName);
 
         if (statusPanel != null) statusPanel.SetActive(false);
@@ -94,6 +125,53 @@ public class PrologManager : MonoBehaviour
         }
 
         StartCoroutine(RunPrologFromCSV());
+    }
+
+    private IEnumerator SkipPrologStraightToWeek1Title()
+    {
+        if (blackOverlay != null)
+        {
+            blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
+            blackOverlay.color = new Color(0f, 0f, 0f, 1f);
+            blackOverlay.raycastTarget = false;
+        }
+
+        if (week1TitleText != null)
+        {
+            week1TitleText.gameObject.SetActive(true);
+            week1TitleText.transform.SetAsLastSibling();
+        }
+
+        yield return new WaitForSeconds(2.5f);
+
+        if (week1TitleText != null)
+        {
+            week1TitleText.gameObject.SetActive(false);
+        }
+
+        if (prologSection != null) prologSection.SetActive(false);
+
+        if (week1Manager != null)
+        {
+            week1Manager.gameObject.SetActive(true);
+            week1Manager.StartWeek1(false);
+        }
+
+        // Pastikan HUD tetap mati selama blackOverlay masih memudar
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
+        if (btnOpenSettings != null) btnOpenSettings.SetActive(false);
+
+        if (blackOverlay != null) blackOverlay.transform.SetAsLastSibling();
+        yield return StartCoroutine(FadeBlack(1f, 0f, 1.5f));
+        if (blackOverlay != null) blackOverlay.gameObject.SetActive(false);
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (statusPanel != null) statusPanel.SetActive(true);
+        if (btnOpenSettings != null) btnOpenSettings.SetActive(true);
     }
 
     IEnumerator RunPrologFromCSV()
@@ -123,22 +201,32 @@ public class PrologManager : MonoBehaviour
 
         yield return StartCoroutine(FadeBlack(0f, 1f, smoothFadeDuration));
 
-        if (week1TitleText != null) week1TitleText.gameObject.SetActive(true);
+      if (week1TitleText != null)
+        {
+            week1TitleText.gameObject.SetActive(true);
+            week1TitleText.transform.SetAsLastSibling();
+        }
         yield return new WaitForSeconds(2.5f);
         if (week1TitleText != null) week1TitleText.gameObject.SetActive(false);
 
         if (prologSection != null) prologSection.SetActive(false);
 
-        if (statusPanel != null) statusPanel.SetActive(true);
-        if (btnOpenSettings != null) btnOpenSettings.SetActive(true);
+        if (week1Manager != null) week1Manager.StartWeek1(false);
 
-        if (week1Manager != null) week1Manager.StartWeek1();
+        // Pastikan HUD tetap mati selama blackOverlay masih memudar
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
+        if (btnOpenSettings != null) btnOpenSettings.SetActive(false);
 
+        if (blackOverlay != null) blackOverlay.transform.SetAsLastSibling();
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.5f));
-
         if (blackOverlay != null) blackOverlay.gameObject.SetActive(false);
-    }
 
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (statusPanel != null) statusPanel.SetActive(true);
+        if (btnOpenSettings != null) btnOpenSettings.SetActive(true);}
     IEnumerator PlayScene(string targetSceneID)
     {
         for (int i = 0; i < csvData.Count; i++)
@@ -249,7 +337,8 @@ public class PrologManager : MonoBehaviour
         foreach (char letter in text)
         {
             dialogueText.text += letter;
-            int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
+            int spd = PlayerPrefs.GetInt("TextSpeed", 1);
+            yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : typingSpeed);
         }
 
         isTyping = false;

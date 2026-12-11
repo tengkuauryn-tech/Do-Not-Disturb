@@ -70,9 +70,10 @@ public class Week3Manager : MonoBehaviour
         ResetChoicePanel();
     }
 
-    public void StartWeek3()
+    // Default showTitleCard = true (agar saat Continue / Load Save tetap muncul judul Week 3)
+    public void StartWeek3(bool showTitleCard = true)
     {
-        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
         if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(3);
 
         if (GameplaySettingsAndResume.Instance != null)
@@ -89,13 +90,13 @@ public class Week3Manager : MonoBehaviour
         Week2Manager w2 = FindFirstObjectByType<Week2Manager>(FindObjectsInactive.Include);
         if (w2 != null) { w2.StopAllCoroutines(); w2.enabled = false; }
 
+        HideDialogBoxInstant();
         if (dialogueText != null) dialogueText.text = "";
-
-        EnsureTapButtonActive();
         if (invisibleTapButton != null)
         {
             invisibleTapButton.onClick.RemoveAllListeners();
             invisibleTapButton.onClick.AddListener(OnUserTap);
+            invisibleTapButton.gameObject.SetActive(false);
         }
 
         isDndActive = false;
@@ -120,62 +121,80 @@ public class Week3Manager : MonoBehaviour
             if (cg != null) cg.alpha = 1f; 
         }
         
-        if (dialogBoxObject) dialogBoxObject.SetActive(false);
         ResetChoicePanel();
 
+        if (weekTitleText == null)
+        {
+            Week2Manager w2Fallback = FindFirstObjectByType<Week2Manager>(FindObjectsInactive.Include);
+            if (w2Fallback != null && w2Fallback.interludeText != null)
+                weekTitleText = w2Fallback.interludeText;
+        }
+
         StopAllCoroutines();
-        StartCoroutine(RunWeek3Sequence());
+        StartCoroutine(RunWeek3Sequence(showTitleCard));
     }
 
-    IEnumerator RunWeek3Sequence()
+    IEnumerator RunWeek3Sequence(bool showTitleCard)
     {
         userTapped = false;
         isTyping = false;
+        HideDialogBoxInstant();
 
-        if (blackOverlay != null)
+        if (showTitleCard)
         {
-            blackOverlay.gameObject.SetActive(true);
-            blackOverlay.transform.SetAsLastSibling();
-            blackOverlay.color = new Color(0f, 0f, 0f, 1f);
-        }
-        if (weekTitleText != null)
-        {
-            weekTitleText.gameObject.SetActive(true);
-            weekTitleText.transform.SetAsLastSibling();
-            weekTitleText.text = "Week 3 - Mid-Semester Pressure";
-            weekTitleText.color = new Color(1f, 1f, 1f, 0f);
-
-            for (float t = 0; t < 0.6f; t += Time.deltaTime)
+            // Jalur Continue / Load Save: tampilkan blackOverlay & judul Week 3
+            if (blackOverlay != null)
             {
-                weekTitleText.color = new Color(1f, 1f, 1f, t / 0.6f);
-                yield return null;
+                blackOverlay.gameObject.SetActive(true);
+                blackOverlay.color = new Color(0f, 0f, 0f, 1f);
+                blackOverlay.transform.SetAsLastSibling();
             }
-            weekTitleText.color = new Color(1f, 1f, 1f, 1f);
-        }
-
-        yield return new WaitForSeconds(1.8f);
-
-        if (weekTitleText != null)
-        {
-            for (float t = 0; t < 0.5f; t += Time.deltaTime)
+            if (weekTitleText != null)
             {
-                weekTitleText.color = new Color(1f, 1f, 1f, 1f - (t / 0.5f));
-                yield return null;
+                if (weekTitleText.transform.parent != null)
+                    weekTitleText.transform.parent.gameObject.SetActive(true);
+                weekTitleText.gameObject.SetActive(true);
+                weekTitleText.text = "Week 3 - Mid-Semester Pressure";
+                weekTitleText.color = new Color(1f, 1f, 1f, 1f);
+                weekTitleText.transform.SetAsLastSibling();
             }
-            weekTitleText.gameObject.SetActive(false);
+
+            yield return new WaitForSeconds(1.8f);
+
+            if (weekTitleText != null)
+            {
+                for (float t = 0; t < 0.4f; t += Time.deltaTime)
+                {
+                    weekTitleText.color = new Color(1f, 1f, 1f, 1f - (t / 0.4f));
+                    yield return null;
+                }
+                weekTitleText.gameObject.SetActive(false);
+            }
+        }
+        else
+        {
+            // Jalur transisi dari Week 2: title card sudah tampil sebelumnya
+            if (weekTitleText != null)
+            {
+                weekTitleText.color = new Color(1f, 1f, 1f, 0f);
+                weekTitleText.gameObject.SetActive(false);
+            }
         }
 
-        if (blackOverlay != null)
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+
+        if (blackOverlay != null && blackOverlay.gameObject.activeSelf && blackOverlay.color.a > 0.01f)
         {
-            yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 0.8f));
-            blackOverlay.gameObject.SetActive(false);
+            yield return StartCoroutine(FadeImageAlpha(blackOverlay, blackOverlay.color.a, 0f, 0.5f));
         }
+        if (blackOverlay != null) blackOverlay.gameObject.SetActive(false);
 
         if (bgKamar) bgKamar.SetActive(true);
-        yield return new WaitForSeconds(1.0f); 
+        yield return new WaitForSeconds(0.4f); 
         
         yield return StartCoroutine(PlayDialog("Kirana", "Udah tiga minggu aja ya kuliah."));
-        if (dialogBoxObject != null) dialogBoxObject.SetActive(false); 
+        HideDialogBoxInstant();
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
         yield return new WaitForSeconds(0.6f); 
@@ -185,7 +204,7 @@ public class Week3Manager : MonoBehaviour
         
         yield return new WaitForSeconds(1.2f);
         yield return StartCoroutine(PlayDialog("Kirana", "Ga kerasa..."));
-        if (dialogBoxObject != null) dialogBoxObject.SetActive(false); 
+        HideDialogBoxInstant();
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
         
         yield return new WaitForSeconds(1.0f); 
@@ -200,7 +219,7 @@ public class Week3Manager : MonoBehaviour
         
         yield return new WaitForSeconds(0.5f);
         yield return StartCoroutine(PlayDialog("Kirana", "Berisik banget.. Ada notifikasi apalagi sih?"));
-        if (dialogBoxObject != null) dialogBoxObject.SetActive(false); 
+        HideDialogBoxInstant();
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
         
         yield return new WaitForSeconds(0.5f);
@@ -252,7 +271,10 @@ public class Week3Manager : MonoBehaviour
             Button btn2 = optionCanvasGroups[2] != null ? optionCanvasGroups[2].GetComponent<Button>() : null;
             Button btn3 = optionCanvasGroups[3] != null ? optionCanvasGroups[3].GetComponent<Button>() : null;
 
-            if (Week2Manager.isPathDistant)
+            bool isDistant = Week2Manager.isPathDistant ||
+                             (StatManager.Instance != null && StatManager.Instance.PunyaFlag("path_distant"));
+
+            if (isDistant)
             {
                 SetButtonContent(btn1, "A. Ambil alih tugas Tara", OnSelectOption3A);
                 SetButtonContent(btn2, "B. Abaikan pesan & tidur", OnSelectOption3C);
@@ -387,7 +409,7 @@ public class Week3Manager : MonoBehaviour
         yield return new WaitForSeconds(0.5f);
 
         yield return StartCoroutine(PlayDialog("Kirana", "Besok aja lah."));
-        if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
+        HideDialogBoxInstant();
 
         yield return new WaitForSeconds(0.4f);
 
@@ -436,22 +458,28 @@ public class Week3Manager : MonoBehaviour
         yield return new WaitForSeconds(0.6f);
 
         yield return StartCoroutine(PlayDialog("Kirana", "Aduh berisik, orang lagi belajar juga..."));
-        if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
+        HideDialogBoxInstant();
 
         yield return StartCoroutine(TransitionToWeek4());
     }
 
     IEnumerator TransitionToWeek4()
     {
+        HideDialogBoxInstant();
+
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
             yield return StartCoroutine(FadeImageAlpha(blackOverlay, blackOverlay.color.a, 1f, 0.8f));
         }
         else
         {
             yield return new WaitForSeconds(0.8f);
         }
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
 
         Week4Manager w4 = FindFirstObjectByType<Week4Manager>(FindObjectsInactive.Include);
         if (w4 != null)
@@ -651,12 +679,15 @@ public class Week3Manager : MonoBehaviour
         if (dialogBoxObject != null)
         {
             dialogBoxObject.SetActive(true);
+            if (dialogBoxImageComponent != null && dialogBoxKiranaSprite != null)
+                dialogBoxImageComponent.sprite = dialogBoxKiranaSprite;
+
             CanvasGroup cg = dialogBoxObject.GetComponent<CanvasGroup>();
             if (cg != null)
             {
                 cg.alpha = 1f;
-                cg.interactable = true;
-                cg.blocksRaycasts = true;
+                cg.interactable = false;
+                cg.blocksRaycasts = false;
             }
         }
 

@@ -76,7 +76,8 @@ public class Week2Manager : MonoBehaviour
 
     public void StartWeek2()
     {
-        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
         if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(2);
 
         if (GameplaySettingsAndResume.Instance != null)
@@ -89,11 +90,6 @@ public class Week2Manager : MonoBehaviour
         isPathDistant = false; 
 
         if (week2Section != null) week2Section.SetActive(true);
-
-        if (statusPanel != null)
-        {
-            statusPanel.SetActive(true);
-        }
 
         csvData = CSVReader.Read(csvFileName);
 
@@ -113,16 +109,20 @@ public class Week2Manager : MonoBehaviour
     IEnumerator ShowWeek2Transition()
     {
         HideDialogBoxInstant();
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
         
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
             SetImageAlpha(blackOverlay, 1f); 
         }
         
         if (interludeText != null)
         {
             interludeText.gameObject.SetActive(true);
+            interludeText.transform.SetAsLastSibling();
             interludeText.text = "Week 2 - First Signal"; 
             SetTextAlpha(interludeText, 1f); 
         }
@@ -150,6 +150,8 @@ public class Week2Manager : MonoBehaviour
         yield return new WaitForSeconds(0.1f);
 
         if (mainBackgroundImage != null) mainBackgroundImage.gameObject.SetActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (statusPanel != null) statusPanel.SetActive(true);
         
         timer = 0f;
         float bgFadeTime = 0.4f;
@@ -392,6 +394,7 @@ public class Week2Manager : MonoBehaviour
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
             float t = 0f;
             while (t < 1f)
             {
@@ -402,9 +405,13 @@ public class Week2Manager : MonoBehaviour
             SetImageAlpha(blackOverlay, 1f);
         }
 
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
+
         if (interludeText != null)
         {
             interludeText.gameObject.SetActive(true);
+            interludeText.transform.SetAsLastSibling();
             interludeText.text = "Week 3: Mid-Semester Pressure";
             SetTextAlpha(interludeText, 1f);
         }
@@ -425,11 +432,13 @@ public class Week2Manager : MonoBehaviour
 
         if (week2Section != null) week2Section.SetActive(false);
 
-        if (week3ScriptTarget != null)
+       if (week3ScriptTarget != null)
         {
             week3ScriptTarget.gameObject.SetActive(true);
-            week3ScriptTarget.StartWeek3();
+            week3ScriptTarget.StartWeek3(false); // false = title card sudah tampil di Week 2
         }
+
+        enabled = false;
 
         if (blackOverlay != null)
         {
@@ -598,6 +607,12 @@ public class Week2Manager : MonoBehaviour
     public void OnSelectOption2A() 
     { 
         isPathDistant = true; // Sagara dikunci di Week 3!
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("path_close");
+            if (!StatManager.Instance.flagsPemain.Contains("path_distant"))
+                StatManager.Instance.flagsPemain.Add("path_distant");
+        }
         DisableChoicePanelWeek2(); 
         if (activeSceneCoroutine != null) StopCoroutine(activeSceneCoroutine); 
         activeSceneCoroutine = StartCoroutine(PlaySceneFromCSV("CHOICE_02_A")); 
@@ -605,7 +620,13 @@ public class Week2Manager : MonoBehaviour
 
     public void OnSelectOption2B() 
     { 
-        isPathDistant = false; // Reset ke Netral
+        isPathDistant = false; // Path Close / Netral
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("path_distant");
+            if (!StatManager.Instance.flagsPemain.Contains("path_close"))
+                StatManager.Instance.flagsPemain.Add("path_close");
+        }
         DisableChoicePanelWeek2(); 
         if (activeSceneCoroutine != null) StopCoroutine(activeSceneCoroutine); 
         activeSceneCoroutine = StartCoroutine(PlaySceneFromCSV("CHOICE_02_B")); 
@@ -613,12 +634,17 @@ public class Week2Manager : MonoBehaviour
 
     public void OnSelectOption2C() 
     { 
-        isPathDistant = false; // Reset ke Akrab/Close
+        isPathDistant = false; // Path Close / Akrab
+        if (StatManager.Instance != null)
+        {
+            StatManager.Instance.flagsPemain.Remove("path_distant");
+            if (!StatManager.Instance.flagsPemain.Contains("path_close"))
+                StatManager.Instance.flagsPemain.Add("path_close");
+        }
         DisableChoicePanelWeek2(); 
         if (activeSceneCoroutine != null) StopCoroutine(activeSceneCoroutine); 
         activeSceneCoroutine = StartCoroutine(PlaySceneFromCSV("CHOICE_02_C")); 
     }
-
     private void DisableChoicePanelWeek2()
     {
         if (choicePanelWeek2 != null) { choicePanelWeek2.alpha = 0f; choicePanelWeek2.interactable = false; choicePanelWeek2.blocksRaycasts = false; choicePanelWeek2.gameObject.SetActive(false); }
