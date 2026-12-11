@@ -76,7 +76,7 @@ public class Week4Manager : MonoBehaviour
 
     public void StartWeek4()
     {
-        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
         if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(4);
 
         if (GameplaySettingsAndResume.Instance != null)
@@ -145,6 +145,9 @@ public class Week4Manager : MonoBehaviour
         yield return new WaitForSeconds(1.8f);
 
         if (weekTitleText != null) weekTitleText.gameObject.SetActive(false);
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
 
         if (blackOverlay != null)
         {
@@ -396,7 +399,7 @@ public class Week4Manager : MonoBehaviour
 
         if (weekTitleText != null)
         {
-            weekTitleText.text = "Kirana memilih untuk beristirahat sejenak memulihkan tenaga...\n<size=65%><color=#A8E6CF>(+25 Energy, -5 Stress, +3 Focus, -5 Task)</color></size>";
+            weekTitleText.text = "Kirana memilih untuk beristirahat sejenak memulihkan tenaga..";
             weekTitleText.transform.SetAsLastSibling();
             weekTitleText.gameObject.SetActive(true);
             Color textColor = weekTitleText.color;
@@ -432,6 +435,9 @@ public class Week4Manager : MonoBehaviour
         {
             yield return new WaitForSeconds(0.8f);
         }
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
 
         Week5Manager w5 = FindFirstObjectByType<Week5Manager>(FindObjectsInactive.Include);
         if (w5 != null)

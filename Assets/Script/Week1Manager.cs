@@ -210,7 +210,7 @@ public class Week1Manager : MonoBehaviour
             yield return new WaitForSeconds(2.5f);
         }
 
-        // Aktifkan tampilan HP di belakang layar hitam
+        // Aktifkan tampilan HP & HUD di belakang layar hitam agar muncul barengan saat fade out
         if (phoneMainListChat != null) phoneMainListChat.SetActive(true);
         if (choicePanelCanvasGroup != null)
         {
@@ -230,19 +230,19 @@ public class Week1Manager : MonoBehaviour
             }
         }
 
-        if (overlayToUse != null)
-        {
-            overlayToUse.transform.SetAsLastSibling();
-            yield return StartCoroutine(FadeImageAlpha(overlayToUse, 1f, 0f, 1.5f));
-            overlayToUse.gameObject.SetActive(false);
-        }
-
         if (GameplaySettingsAndResume.Instance != null)
             GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
 
         if (statusPanel != null) statusPanel.SetActive(true);
         GameObject btnSettings = GameObject.Find("GLOBAL UI/Btn_OpenSettings");
         if (btnSettings != null) btnSettings.SetActive(true);
+
+        if (overlayToUse != null)
+        {
+            overlayToUse.transform.SetAsLastSibling();
+            yield return StartCoroutine(FadeImageAlpha(overlayToUse, 1f, 0f, 1.5f));
+            overlayToUse.gameObject.SetActive(false);
+        }
 
         yield return StartCoroutine(PlaySceneFromCSV("SCENE_01_01"));
     }

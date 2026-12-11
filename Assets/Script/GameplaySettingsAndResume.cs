@@ -68,12 +68,9 @@ public class GameplaySettingsAndResume : MonoBehaviour
                 ? SaveManager.Instance.GetSavedWeek()
                 : 1;
 
-            if (targetWeek >= 2 && prologManager != null)
+            if (targetWeek >= 2)
             {
-                prologManager.StopAllCoroutines();
-                if (prologManager.week1TitleText != null) prologManager.week1TitleText.gameObject.SetActive(false);
-                if (prologManager.prologSection != null) prologManager.prologSection.SetActive(false);
-                prologManager.enabled = false;
+                DisableEarlyManagers();
             }
         }
     }
@@ -131,20 +128,8 @@ public class GameplaySettingsAndResume : MonoBehaviour
                     return;
                 }
 
-                if (prologManager != null)
-                {
-                    prologManager.StopAllCoroutines();
-                    if (prologManager.week1TitleText != null) prologManager.week1TitleText.gameObject.SetActive(false);
-                    if (prologManager.prologSection != null) prologManager.prologSection.SetActive(false);
-                    prologManager.enabled = false;
-                }
-
-                if (targetWeek == 3)
-                {
-                    SaveManager.isContinuingGame = false;
-                    StartCoroutine(ContinueWeek3WithTitleRoutine());
-                    return;
-                }
+                DisableEarlyManagers();
+                PrepareGlobalDialogForResume();
 
                 if (blackOverlay != null)
                 {
@@ -152,15 +137,28 @@ public class GameplaySettingsAndResume : MonoBehaviour
                     blackOverlay.gameObject.SetActive(false);
                 }
 
-                SetGameplayHudActive(targetWeek >= 2 && targetWeek <= 6);
+                SetGameplayHudActive(false);
 
                 switch (targetWeek)
                 {
-                    case 2: if (week2Manager != null) week2Manager.StartWeek2(); break;
-                    case 4: if (week4Manager != null) week4Manager.StartWeek4(); break;
-                    case 5: if (week5Manager != null) week5Manager.StartWeek5(); break;
-                    case 6: if (week6Manager != null) week6Manager.StartWeek6(); break;
-                    case 7: if (week7Manager != null) week7Manager.StartWeek7Auto(); break;
+                    case 2:
+                        if (week2Manager != null) { week2Manager.enabled = true; week2Manager.StartWeek2(); }
+                        break;
+                    case 3:
+                        if (week3Manager != null) { week3Manager.enabled = true; week3Manager.StartWeek3(); }
+                        break;
+                    case 4:
+                        if (week4Manager != null) { week4Manager.enabled = true; week4Manager.StartWeek4(); }
+                        break;
+                    case 5:
+                        if (week5Manager != null) { week5Manager.enabled = true; week5Manager.StartWeek5(); }
+                        break;
+                    case 6:
+                        if (week6Manager != null) { week6Manager.enabled = true; week6Manager.StartWeek6(); }
+                        break;
+                    case 7:
+                        if (week7Manager != null) { week7Manager.enabled = true; week7Manager.StartWeek7Auto(); }
+                        break;
                 }
             }
             else
@@ -176,67 +174,66 @@ public class GameplaySettingsAndResume : MonoBehaviour
         SetGameplayHudActive(false);
     }
 
-    private IEnumerator ContinueWeek3WithTitleRoutine()
+    private void DisableEarlyManagers()
     {
-        SetGameplayHudActive(false);
-
-        Image overlayToUse = blackOverlay != null ? blackOverlay : (week2Manager != null ? week2Manager.blackOverlay : null);
-        TMP_Text titleToUse = week2Manager != null ? week2Manager.interludeText : null;
-
-        if (overlayToUse != null)
+        if (prologManager != null)
         {
-            overlayToUse.gameObject.SetActive(true);
-            overlayToUse.color = new Color(0f, 0f, 0f, 1f);
+            prologManager.StopAllCoroutines();
+            if (prologManager.week1TitleText != null) prologManager.week1TitleText.gameObject.SetActive(false);
+            if (prologManager.prologSection != null) prologManager.prologSection.SetActive(false);
+            prologManager.enabled = false;
         }
 
-        if (titleToUse != null)
+        if (week1Manager != null)
         {
-            titleToUse.gameObject.SetActive(true);
-            titleToUse.text = "Week 3: Mid-Semester Pressure";
-            titleToUse.color = new Color(titleToUse.color.r, titleToUse.color.g, titleToUse.color.b, 1f);
+            week1Manager.StopAllCoroutines();
+            week1Manager.enabled = false;
         }
-
-        yield return new WaitForSeconds(2.5f);
-
-        if (titleToUse != null)
-        {
-            float t = 0f;
-            while (t < 0.5f)
-            {
-                t += Time.deltaTime;
-                titleToUse.color = new Color(titleToUse.color.r, titleToUse.color.g, titleToUse.color.b, Mathf.Lerp(1f, 0f, t / 0.5f));
-                yield return null;
-            }
-            titleToUse.gameObject.SetActive(false);
-        }
-
-        if (overlayToUse != null)
-        {
-            overlayToUse.color = new Color(0f, 0f, 0f, 0f);
-            overlayToUse.gameObject.SetActive(false);
-        }
-
-        SetGameplayHudActive(true);
-        if (week3Manager != null) week3Manager.StartWeek3();
     }
 
-    private void Update()
+    private void PrepareGlobalDialogForResume()
     {
-        bool isBlackScreenCovering = blackOverlay != null && blackOverlay.gameObject.activeInHierarchy && blackOverlay.color.a > 0.95f;
-        bool shouldShow = isInGameplayWeeks && !isBlackScreenCovering;
+        GameObject dialogBox = null;
+        if (week6Manager != null && week6Manager.dialogBoxObject != null)
+            dialogBox = week6Manager.dialogBoxObject;
+        else if (week3Manager != null && week3Manager.dialogBoxObject != null)
+            dialogBox = week3Manager.dialogBoxObject;
 
-        if (statusPanel != null && statusPanel.activeSelf != shouldShow)
-            statusPanel.SetActive(shouldShow);
+        if (dialogBox != null)
+        {
+            // Pastikan parent GLOBAL UI nyala
+            Transform p = dialogBox.transform.parent;
+            while (p != null)
+            {
+                if (!p.gameObject.activeSelf) p.gameObject.SetActive(true);
+                p = p.parent;
+            }
 
-        if (openSettingsButton != null && openSettingsButton.gameObject.activeSelf != shouldShow)
-            openSettingsButton.gameObject.SetActive(shouldShow);
+            // Kembalikan CanvasGroup alpha = 1 agar saat Week 6/7 memanggil SetActive(true), dialog langsung terlihat
+            CanvasGroup cg = dialogBox.GetComponent<CanvasGroup>();
+            if (cg != null)
+            {
+                cg.alpha = 1f;
+                cg.interactable = false;
+                cg.blocksRaycasts = false;
+            }
+
+            dialogBox.SetActive(false);
+        }
+
+        if (week3Manager != null && week3Manager.invisibleTapButton != null)
+        {
+            week3Manager.invisibleTapButton.gameObject.SetActive(false);
+        }
     }
 
     public void SetGameplayHudActive(bool active)
     {
         isInGameplayWeeks = active;
-        if (statusPanel != null) statusPanel.SetActive(active);
-        if (openSettingsButton != null) openSettingsButton.gameObject.SetActive(active);
+        if (statusPanel != null && statusPanel.activeSelf != active)
+            statusPanel.SetActive(active);
+        if (openSettingsButton != null && openSettingsButton.gameObject.activeSelf != active)
+            openSettingsButton.gameObject.SetActive(active);
     }
 
     public void SetBGMVolume(float volume)

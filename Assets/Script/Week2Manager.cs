@@ -76,7 +76,8 @@ public class Week2Manager : MonoBehaviour
 
     public void StartWeek2()
     {
-        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
         if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(2);
 
         if (GameplaySettingsAndResume.Instance != null)
@@ -89,11 +90,6 @@ public class Week2Manager : MonoBehaviour
         isPathDistant = false; 
 
         if (week2Section != null) week2Section.SetActive(true);
-
-        if (statusPanel != null)
-        {
-            statusPanel.SetActive(true);
-        }
 
         csvData = CSVReader.Read(csvFileName);
 
@@ -113,16 +109,20 @@ public class Week2Manager : MonoBehaviour
     IEnumerator ShowWeek2Transition()
     {
         HideDialogBoxInstant();
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
         
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
             SetImageAlpha(blackOverlay, 1f); 
         }
         
         if (interludeText != null)
         {
             interludeText.gameObject.SetActive(true);
+            interludeText.transform.SetAsLastSibling();
             interludeText.text = "Week 2 - First Signal"; 
             SetTextAlpha(interludeText, 1f); 
         }
@@ -150,6 +150,8 @@ public class Week2Manager : MonoBehaviour
         yield return new WaitForSeconds(0.1f);
 
         if (mainBackgroundImage != null) mainBackgroundImage.gameObject.SetActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (statusPanel != null) statusPanel.SetActive(true);
         
         timer = 0f;
         float bgFadeTime = 0.4f;
@@ -392,6 +394,7 @@ public class Week2Manager : MonoBehaviour
         if (blackOverlay != null)
         {
             blackOverlay.gameObject.SetActive(true);
+            blackOverlay.transform.SetAsLastSibling();
             float t = 0f;
             while (t < 1f)
             {
@@ -402,9 +405,13 @@ public class Week2Manager : MonoBehaviour
             SetImageAlpha(blackOverlay, 1f);
         }
 
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
+        if (statusPanel != null) statusPanel.SetActive(false);
+
         if (interludeText != null)
         {
             interludeText.gameObject.SetActive(true);
+            interludeText.transform.SetAsLastSibling();
             interludeText.text = "Week 3: Mid-Semester Pressure";
             SetTextAlpha(interludeText, 1f);
         }
@@ -425,11 +432,13 @@ public class Week2Manager : MonoBehaviour
 
         if (week2Section != null) week2Section.SetActive(false);
 
-        if (week3ScriptTarget != null)
+       if (week3ScriptTarget != null)
         {
             week3ScriptTarget.gameObject.SetActive(true);
-            week3ScriptTarget.StartWeek3();
+            week3ScriptTarget.StartWeek3(false); // false = title card sudah tampil di Week 2
         }
+
+        enabled = false;
 
         if (blackOverlay != null)
         {

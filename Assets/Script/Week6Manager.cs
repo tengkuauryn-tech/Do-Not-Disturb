@@ -84,7 +84,7 @@ public class Week6Manager : MonoBehaviour
 
     public void StartWeek6()
     {
-        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
         if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(6);
 
         if (GameplaySettingsAndResume.Instance != null)
@@ -138,6 +138,10 @@ public class Week6Manager : MonoBehaviour
     {
         yield return new WaitForSeconds(2.0f);
         if (weekTitleText != null) weekTitleText.gameObject.SetActive(false);
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+
         if (blackOverlay != null)
         {
             for (float t = 0; t < 0.8f; t += Time.deltaTime)
@@ -272,7 +276,6 @@ public class Week6Manager : MonoBehaviour
 
     IEnumerator AnimateButtonsStaggered(CanvasGroup[] targetButtons)
     {
-        yield return new WaitForSeconds(delayBeforeFirstButton);
         if (targetButtons == null) yield break;
 
         foreach (CanvasGroup cg in targetButtons)
@@ -280,16 +283,17 @@ public class Week6Manager : MonoBehaviour
             if (cg != null && cg.gameObject.activeSelf)
             {
                 float t = 0f;
-                while (t < buttonFadeDuration)
+                float fastDur = 0.15f;
+                while (t < fastDur)
                 {
                     t += Time.deltaTime;
-                    cg.alpha = Mathf.Lerp(0f, 1f, t / buttonFadeDuration);
+                    cg.alpha = Mathf.Lerp(0f, 1f, t / fastDur);
                     yield return null;
                 }
                 cg.alpha = 1f;
                 cg.interactable = true;
                 cg.blocksRaycasts = true;
-                yield return new WaitForSeconds(delayBetweenButtons);
+                yield return new WaitForSeconds(0.05f);
             }
         }
     }
@@ -567,9 +571,11 @@ public class Week6Manager : MonoBehaviour
 
     IEnumerator PlayDialog(string text, string speaker = "Kirana")
     {
-        EnsureTapButtonActive();
         if (dialogBoxObject != null)
         {
+            if (dialogBoxObject.transform.parent != null)
+                dialogBoxObject.transform.parent.gameObject.SetActive(true);
+
             Image boxImg = dialogBoxObject.GetComponent<Image>();
             if (boxImg != null)
             {
@@ -577,23 +583,38 @@ public class Week6Manager : MonoBehaviour
                 else if (speaker == "Pak Hendra" && dialogBoxPakHendraSprite != null) boxImg.sprite = dialogBoxPakHendraSprite;
                 else if (dialogBoxKiranaSprite != null) boxImg.sprite = dialogBoxKiranaSprite;
             }
-            dialogBoxObject.transform.SetAsLastSibling();
+
             dialogBoxObject.SetActive(true);
+            dialogBoxObject.transform.SetAsLastSibling();
+
+            CanvasGroup cg = dialogBoxObject.GetComponent<CanvasGroup>();
+            if (cg != null)
+            {
+                cg.alpha = 1f;
+                cg.interactable = false;
+                cg.blocksRaycasts = false;
+            }
         }
 
         EnsureTapButtonActive();
-        dialogueText.text = "";
+
+        if (dialogueText != null)
+        {
+            dialogueText.gameObject.SetActive(true);
+            dialogueText.text = "";
+        }
+
         userTapped = false;
         isTyping = true;
 
         foreach (char c in text)
         {
             if (!isTyping) break;
-            dialogueText.text += c;
+            if (dialogueText != null) dialogueText.text += c;
             int spd = PlayerPrefs.GetInt("TextSpeed", 1); yield return new WaitForSeconds(spd == 0 ? 0.06f : spd == 2 ? 0.01f : 0.04f);
         }
 
-        dialogueText.text = text;
+        if (dialogueText != null) dialogueText.text = text;
         isTyping = false;
         userTapped = false;
         while (!userTapped) yield return null;

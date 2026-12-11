@@ -131,7 +131,7 @@ public class Week5Manager : MonoBehaviour
 
     public void StartWeek5()
     {
-        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+        if (GameplaySettingsAndResume.Instance != null) GameplaySettingsAndResume.Instance.SetGameplayHudActive(false);
         if (SaveManager.Instance != null) SaveManager.Instance.SaveProgressAtWeekStart(5);
         if (week5Section != null) week5Section.SetActive(true);
 
@@ -221,6 +221,9 @@ public class Week5Manager : MonoBehaviour
 
         if (weekTitleText != null) weekTitleText.gameObject.SetActive(false);
 
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
+
         if (blackOverlay != null)
         {
             yield return StartCoroutine(FadeImageAlpha(blackOverlay, 1f, 0f, 0.8f));
@@ -264,6 +267,9 @@ public class Week5Manager : MonoBehaviour
         yield return new WaitForSeconds(1.8f);
 
         if (weekTitleText != null) weekTitleText.gameObject.SetActive(false);
+
+        if (GameplaySettingsAndResume.Instance != null)
+            GameplaySettingsAndResume.Instance.SetGameplayHudActive(true);
 
         if (blackOverlay != null)
         {
