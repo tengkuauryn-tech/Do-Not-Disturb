@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: W5A_01_B
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Diskusi belajar (Friendship)
-  task: 10
-  stress: 0
+  task: 15
+  stress: -3
   focus: 10
   energy: 5
-  relSagara: 10
+  relSagara: 5
   setFlag: 
   butuhFlag: 

@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Buka diri (Romance)
   task: 0
-  stress: -5
-  focus: 0
+  stress: -10
+  focus: 3
   energy: 10
-  relSagara: 25
+  relSagara: 15
   setFlag: 
   butuhFlag: 

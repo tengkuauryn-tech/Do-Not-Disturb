@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: W3_01_A
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Ambil alih tugas
-  task: 25
-  stress: 12
-  focus: 5
-  energy: -15
+  task: 10
+  stress: 15
+  focus: -5
+  energy: -20
   relSagara: 0
   setFlag: 
   butuhFlag: 

@@ -37,7 +37,7 @@ public class Week7Manager : MonoBehaviour
     public GameObject kiranaSagaraB;
     public GameObject peganganTanganB;
 
-    [Header("Ending C Visuals")]
+    [Header("Ending C Visuals (Neutral Ending)")]
     public GameObject hpMatiC;
     public GameObject notifDikitC;
     public GameObject notifBanyakC;
@@ -185,7 +185,7 @@ public class Week7Manager : MonoBehaviour
 
         GameplaySettingsAndResume.Instance?.PlaySFXByName("best_ending");
         yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
-            "ENDING A — MASTER OF PRIORITY",
+            "THE SIGNAL MASTERY",
             "Tidak semua sinyal harus langsung direspons—prioritas dan verifikasi adalah kunci mengendalikan keadaan."
         ));
     }
@@ -219,7 +219,7 @@ public class Week7Manager : MonoBehaviour
 
         yield return new WaitForSeconds(2.0f);
         yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
-            "ENDING B — CLEAR SIGNAL, CLEAR HEART",
+            "QUIET CONNECTION",
             "Kejelasan bukan hanya soal menyaring informasi, tapi juga keberanian untuk terbuka pada orang yang tepat."
         ));
     }
@@ -241,7 +241,7 @@ public class Week7Manager : MonoBehaviour
 
         yield return StartCoroutine(FadeBlack(1f, 0f, 0.9f));
 
-        yield return StartCoroutine(PlayDialog("Haruskah aku menyalakan kembali hp ku", "Kirana"));
+        yield return StartCoroutine(PlayDialog("Akhirnya semester ini selesai juga. Coba cek HP dulu deh.", "Kirana"));
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
 
@@ -249,25 +249,24 @@ public class Week7Manager : MonoBehaviour
         if (notifDikitC != null) notifDikitC.SetActive(true);
         yield return new WaitForSeconds(0.4f);
         GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
-        yield return StartCoroutine(VibrateObject(notifDikitC, 0.4f, 15f));
+        yield return StartCoroutine(VibrateObject(notifDikitC, 0.4f, 12f));
         yield return new WaitForSeconds(0.6f);
 
         if (notifDikitC != null) notifDikitC.SetActive(false);
         if (notifBanyakC != null) notifBanyakC.SetActive(true);
         yield return new WaitForSeconds(0.25f);
         GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
-        yield return StartCoroutine(VibrateObject(notifBanyakC, 0.4f, 15f));
+        yield return StartCoroutine(VibrateObject(notifBanyakC, 0.4f, 12f));
         yield return new WaitForSeconds(0.8f);
 
         if (laptopNilaiC != null)
         {
-            GameplaySettingsAndResume.Instance?.PlaySFXByName("detak_jantung");
             yield return StartCoroutine(FadeUI(laptopNilaiC, 0f, 1f, 1.0f));
         }
         if (notifBanyakC != null) notifBanyakC.SetActive(false);
 
-        yield return StartCoroutine(PlayDialog("Bodoh... bodoh.", "Kirana"));
-        yield return StartCoroutine(PlayDialog("Hasilnya? Tugas ancur, sekarang bingung.", "Kirana"));
+        yield return StartCoroutine(PlayDialog("Lumayan lah, hasilnya masih aman dan semuanya tetap kelewat.", "Kirana"));
+        yield return StartCoroutine(PlayDialog("Memang belum semuanya sempurna dan masih ada beberapa hal yang sempat keteteran, tapi yang penting aku bisa bertahan sampai akhir.", "Kirana"));
 
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
         if (invisibleTapButton != null) invisibleTapButton.gameObject.SetActive(false);
@@ -275,14 +274,12 @@ public class Week7Manager : MonoBehaviour
         yield return StartCoroutine(FadeBlack(0f, 1f, 1.0f));
         if (laptopNilaiC != null) laptopNilaiC.SetActive(false);
         if (kamarC != null) kamarC.SetActive(true);
-        GameplaySettingsAndResume.Instance?.PlaySFXByName("barang_berantakan");
         yield return StartCoroutine(FadeBlack(1f, 0f, 1.0f));
-        GameplaySettingsAndResume.Instance?.PlaySFXByName("nafas_berat");
 
         yield return new WaitForSeconds(1.8f);
         yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
-            "ENDING C — DROWNED IN NOISE",
-            "Tenggelam dalam kebisingan tanpa menyaring kebenaran hanya akan membuatmu lelah di arah yang salah."
+            "STEADY SURVIVAL",
+            "Tidak semua perjalanan harus sempurna—bertahan melewati semester dengan langkah wajar pun adalah sebuah pencapaian."
         ));
     }
 
@@ -353,7 +350,7 @@ public class Week7Manager : MonoBehaviour
 
         yield return new WaitForSeconds(1.8f);
         yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
-            "ENDING D — DO NOT DISTURB (PERMANENT)",
+            "DO NOT DISTURB (PERMANENT)",
             "Mode 'Do Not Disturb' adalah jeda untuk memulihkan diri, bukan pelarian permanen dari kenyataan."
         ));
     }

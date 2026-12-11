@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Pura-pura tidak lihat
   task: 0
-  stress: -2
-  focus: 0
+  stress: 2
+  focus: -2
   energy: 0
   relSagara: 0
   setFlag: path_distant

@@ -15,7 +15,7 @@ MonoBehaviour:
   teksPilihan: Tanya detail
   task: 10
   stress: 0
-  focus: 3
+  focus: 5
   energy: -5
   relSagara: 0
   setFlag: 

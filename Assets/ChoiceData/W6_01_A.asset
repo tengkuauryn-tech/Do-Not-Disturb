@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: W6_01_A
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Verifikasi Pak Hendra
-  task: 15
-  stress: -8
-  focus: 10
-  energy: 0
+  task: 5
+  stress: -10
+  focus: 8
+  energy: -5
   relSagara: 0
   setFlag: hoax_investigated = true
   butuhFlag: 

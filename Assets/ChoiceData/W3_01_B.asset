@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: W3_01_B
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: 'Minta Bantuan Sagara  '
-  task: 20
-  stress: -3
-  focus: 8
+  task: 15
+  stress: -5
+  focus: 5
   energy: -5
-  relSagara: 15
+  relSagara: 10
   setFlag: study_group_formed
   butuhFlag: 

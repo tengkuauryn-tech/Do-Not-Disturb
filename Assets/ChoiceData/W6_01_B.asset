@@ -16,7 +16,7 @@ MonoBehaviour:
   task: -10
   stress: 25
   focus: -15
-  energy: -30
+  energy: -25
   relSagara: 0
   setFlag: 
   butuhFlag: 

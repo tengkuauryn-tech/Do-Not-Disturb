@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Main HP
   task: 0
-  stress: 4
-  focus: -4
-  energy: -8
+  stress: 5
+  focus: -8
+  energy: -5
   relSagara: 0
   setFlag: 
   butuhFlag: 

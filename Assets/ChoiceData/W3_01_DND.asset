@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: W3_01_DND
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Do Not Disturb
-  task: 30
-  stress: -5
+  task: 25
+  stress: -8
   focus: 10
-  energy: -10
+  energy: -5
   relSagara: 0
   setFlag: dnd_study_marathon
   butuhFlag: 

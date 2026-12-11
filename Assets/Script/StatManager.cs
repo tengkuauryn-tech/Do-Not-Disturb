@@ -11,9 +11,9 @@ public class StatManager : MonoBehaviour
     public StatusUIBridge uiBridge;
 
     [Header("Current Stat Values (0-100)")]
-    public float energy = 70f; 
-    public float focus = 50f;
-    public float stress = 30f; // Diubah dari 20f ke 30f sesuai Balancing Final V5
+    public float energy = 55f; 
+    public float focus = 55f;
+    public float stress = 20f;
     public float taskProgress = 0f;
     public float relationship = 0f;
 
@@ -36,7 +36,6 @@ public class StatManager : MonoBehaviour
 
     private void Update()
     {
-        // Otomatis refresh bar tepat saat StatusPanel berubah dari mati ke menyala (misal setelah Prolog / Continue)
         if (uiBridge != null)
         {
             bool isHudActive = uiBridge.gameObject.activeInHierarchy;
@@ -48,7 +47,6 @@ public class StatManager : MonoBehaviour
         }
     }
 
-    // Fungsi menerima data dari ScriptableObject (ChoiceData)
     public void TerapkanPilihan(ChoiceData pilihan)
     {
         if (pilihan == null) return;
@@ -67,14 +65,13 @@ public class StatManager : MonoBehaviour
         RefreshUI();
     }
 
-    // Fungsi opsional jika tombol Rest di Week 4 tidak memakai aset ChoiceData
+    // Sesuai tabel Rest Week 4: Task 0, Stress -10, Focus +5, Energy +25
     public void TerapkanRest()
     {
         if (PunyaFlag("week4_rest_used")) return;
 
-        taskProgress = Mathf.Clamp(taskProgress - 5f, 0f, 100f);
-        stress = Mathf.Clamp(stress - 5f, 0f, 100f);
-        focus = Mathf.Clamp(focus + 3f, 0f, 100f);
+        stress = Mathf.Clamp(stress - 10f, 0f, 100f);
+        focus = Mathf.Clamp(focus + 5f, 0f, 100f);
         energy = Mathf.Clamp(energy + 25f, 0f, 100f);
 
         flagsPemain.Add("week4_rest_used");
@@ -103,19 +100,19 @@ public class StatManager : MonoBehaviour
 
     public TipeEnding EvaluasiAkhirSemester()
     {
-        // 1. Ending D (Bad Ending): Burnout / Kehabisan Tenaga
-        if (stress >= 60f || energy <= 20f) 
+        // 1. Burnout: Batas stres atau stamina terlampaui
+        if (stress >= 70f || energy <= 0f) 
             return TipeEnding.EndingD;
 
-        // 2. Ending A (Good Ending): Akademik & Fokus Tinggi + Verifikasi Hoaks
-        if (taskProgress >= 65f && focus >= 70f && stress <= 45f && PunyaFlag("hoax_investigated")) 
+        // 2. The Signal Mastery: Fokus & progres tugas tinggi, stres terkendali
+        if (taskProgress >= 65f && focus >= 60f && stress <= 45f) 
             return TipeEnding.EndingA;
 
-        // 3. Ending B (Good Ending): Relasi Sagara Tinggi & Tugas Aman
-        if (relationship >= 45f && taskProgress >= 40f && energy >= 25f) 
+        // 3. Quiet Connection: Relasi Sagara kuat & kewajiban tugas aman
+        if (relationship >= 45f && taskProgress >= 30f) 
             return TipeEnding.EndingB;
         
-        // 4. Ending C (Bad Ending - Fallback)
+        // 4. Steady Survival (Ending Netral): Zona keseimbangan moderat
         return TipeEnding.EndingC;
     }
 }

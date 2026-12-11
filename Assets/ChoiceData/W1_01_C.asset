@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Tutup HP
   task: 0
-  stress: 0
-  focus: -3
-  energy: 2
+  stress: 2
+  focus: -5
+  energy: 5
   relSagara: 0
   setFlag: kirana_avoidant
   butuhFlag: 

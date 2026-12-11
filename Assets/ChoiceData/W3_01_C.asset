@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: W3_01_C
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Abaikan pesan
-  task: 0
-  stress: 5
-  focus: -8
-  energy: 15
+  task: 5
+  stress: 8
+  focus: -10
+  energy: 20
   relSagara: 0
   setFlag: 
   butuhFlag: 

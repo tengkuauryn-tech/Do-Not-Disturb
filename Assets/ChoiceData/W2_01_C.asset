@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Ambilkan kacamata
   task: 0
-  stress: -3
-  focus: 0
+  stress: -5
+  focus: 3
   energy: -5
   relSagara: 20
   setFlag: path_close

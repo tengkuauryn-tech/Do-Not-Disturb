@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Jujur kecemasan
   task: 0
-  stress: -4
-  focus: 0
+  stress: -8
+  focus: 3
   energy: 0
-  relSagara: 20
+  relSagara: 15
   setFlag: coffee_date_unlocked
   butuhFlag: 

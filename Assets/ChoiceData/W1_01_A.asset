@@ -15,7 +15,7 @@ MonoBehaviour:
   teksPilihan: Buka chat dosen
   task: 10
   stress: 0
-  focus: 6
+  focus: 5
   energy: -5
   relSagara: 0
   setFlag: kirana_organized

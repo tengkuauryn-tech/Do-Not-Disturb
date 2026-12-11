@@ -11806,8 +11806,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StatManager
   uiBridge: {fileID: 123381992}
-  energy: 70
-  focus: 50
+  energy: 55
+  focus: 55
   stress: 20
   taskProgress: 0
   relationship: 0

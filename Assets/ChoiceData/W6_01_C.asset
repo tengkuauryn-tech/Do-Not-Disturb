@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: W6_01_C
   m_EditorClassIdentifier: Assembly-CSharp::ChoiceData
   teksPilihan: Diskusi dengan Sagara
-  task: 0
-  stress: -5
+  task: 5
+  stress: -8
   focus: 8
   energy: 0
   relSagara: 10
