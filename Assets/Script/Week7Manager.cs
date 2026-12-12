@@ -224,7 +224,7 @@ public class Week7Manager : MonoBehaviour
         ));
     }
 
-    IEnumerator SequenceEndingC()
+   IEnumerator SequenceEndingC()
     {
         if (GameplaySettingsAndResume.Instance != null)
         {
@@ -250,20 +250,13 @@ public class Week7Manager : MonoBehaviour
         yield return new WaitForSeconds(0.4f);
         GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
         yield return StartCoroutine(VibrateObject(notifDikitC, 0.4f, 12f));
-        yield return new WaitForSeconds(0.6f);
-
-        if (notifDikitC != null) notifDikitC.SetActive(false);
-        if (notifBanyakC != null) notifBanyakC.SetActive(true);
-        yield return new WaitForSeconds(0.25f);
-        GameplaySettingsAndResume.Instance?.PlaySFXByName("notif_c");
-        yield return StartCoroutine(VibrateObject(notifBanyakC, 0.4f, 12f));
         yield return new WaitForSeconds(0.8f);
 
         if (laptopNilaiC != null)
         {
             yield return StartCoroutine(FadeUI(laptopNilaiC, 0f, 1f, 1.0f));
         }
-        if (notifBanyakC != null) notifBanyakC.SetActive(false);
+        if (notifDikitC != null) notifDikitC.SetActive(false);
 
         yield return StartCoroutine(PlayDialog("Lumayan lah, hasilnya masih aman dan semuanya tetap kelewat.", "Kirana"));
         yield return StartCoroutine(PlayDialog("Memang belum semuanya sempurna dan masih ada beberapa hal yang sempat keteteran, tapi yang penting aku bisa bertahan sampai akhir.", "Kirana"));
@@ -279,7 +272,7 @@ public class Week7Manager : MonoBehaviour
         yield return new WaitForSeconds(1.8f);
         yield return StartCoroutine(ShowEndingTitleAndReturnToMenu(
             "STEADY SURVIVAL",
-            "Tidak semua perjalanan harus sempurna—bertahan melewati semester dengan langkah wajar pun adalah sebuah pencapaian."
+            "Tidak semua perjalanan harus sempurna, bertahan melewati semester dengan langkah wajar pun adalah sebuah pencapaian."
         ));
     }
 

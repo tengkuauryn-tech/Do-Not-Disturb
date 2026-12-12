@@ -421,8 +421,8 @@ public class Week6Manager : MonoBehaviour
         if (sagaraSpriteObj != null)
             yield return StartCoroutine(FadeUI(sagaraSpriteObj, 0f, 1f, 0.5f));
 
-        yield return StartCoroutine(PlayDialog("kamu udah baca chat aku?", "Sagara"));
-        yield return StartCoroutine(PlayDialog("Jangan panik dulu, Sag. Coba kita cek pengumuman resmi di portal kampus.", "Kirana"));
+        yield return StartCoroutine(PlayDialog("Kamu udah baca chat grup?", "Sagara"));
+        yield return StartCoroutine(PlayDialog("Jangan panik dulu, Gar. Coba kita cek pengumuman resmi di portal kampus.", "Kirana"));
         yield return StartCoroutine(PlayDialog("Oiya benar. Jangan langsung percaya sebelum ada verifikasi.", "Sagara"));
 
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);
@@ -445,7 +445,7 @@ public class Week6Manager : MonoBehaviour
             yield return StartCoroutine(FadeUI(bgBelajarDnd, 0f, 1f, 0.6f));
         }
 
-        yield return StartCoroutine(PlayDialog("Notifikasi grup kumatikan dulu. Aku harus menyelesaikan tugas yang sudah mendekati deadline. Nanti setelah selesai, aku akan mengecek informasi UTS melalui portal resmi.", "Kirana"));
+        yield return StartCoroutine(PlayDialog("Notifikasi grup kumatikan dulu. Aku harus menyelesaikan tugas yang sudah mendekati deadline. Nanti setelah selesai, aku akan mengecek informasi UAS melalui portal resmi.", "Kirana"));
         yield return StartCoroutine(PlayDialog("Terserah apakah ini berita bohong atau tidak, aku harus menyelesaikan tugas ini sebelum tenggat waktu.", "Kirana"));
 
         if (dialogBoxObject != null) dialogBoxObject.SetActive(false);

@@ -4247,11 +4247,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 607614813}
   m_CullTransparentMesh: 1
---- !u!1 &615200326 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2947285921559854255, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
-  m_PrefabInstance: {fileID: 8891880521640699070}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &626757078 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7145657991441603954, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
@@ -6742,6 +6737,18 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[2].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.AudioClip, UnityEngine
       objectReference: {fileID: 0}
+    - target: {fileID: 1954989539590243767, guid: 6d8b7bcb3ee9a9249b29ef3861e3d132, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 466.7015
+      objectReference: {fileID: 0}
+    - target: {fileID: 1954989539590243767, guid: 6d8b7bcb3ee9a9249b29ef3861e3d132, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -15
+      objectReference: {fileID: 0}
+    - target: {fileID: 1954989539590243767, guid: 6d8b7bcb3ee9a9249b29ef3861e3d132, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 2025826027629381958, guid: 6d8b7bcb3ee9a9249b29ef3861e3d132, type: 3}
       propertyPath: m_Name
       value: WEEK2
@@ -6973,6 +6980,10 @@ PrefabInstance:
     - target: {fileID: 7130094974684912492, guid: 6d8b7bcb3ee9a9249b29ef3861e3d132, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -167
+      objectReference: {fileID: 0}
+    - target: {fileID: 7617395706032062901, guid: 6d8b7bcb3ee9a9249b29ef3861e3d132, type: 3}
+      propertyPath: m_text
+      value: B. Lihat sekilas ke bawah meja
       objectReference: {fileID: 0}
     - target: {fileID: 7725250892718015024, guid: 6d8b7bcb3ee9a9249b29ef3861e3d132, type: 3}
       propertyPath: m_Pivot.x
@@ -8187,7 +8198,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: A. Catat Intruksi
+  m_text: A. Catat Materi
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a9a609471d445444ba89da7ffef01803, type: 2}
   m_sharedMaterial: {fileID: -2274353180312985254, guid: a9a609471d445444ba89da7ffef01803, type: 2}
@@ -14331,6 +14342,18 @@ PrefabInstance:
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
       value: UnityEngine.AudioClip, UnityEngine
       objectReference: {fileID: 0}
+    - target: {fileID: 7510646593234190324, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
+      propertyPath: m_text
+      value: A. Konfirmasi jadwal UAS ke dosen
+      objectReference: {fileID: 0}
+    - target: {fileID: 7510646593234190324, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
+      propertyPath: m_fontSize
+      value: 34
+      objectReference: {fileID: 0}
+    - target: {fileID: 7510646593234190324, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
+      propertyPath: m_fontSizeBase
+      value: 34
+      objectReference: {fileID: 0}
     - target: {fileID: 8274540494219541671, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -14411,9 +14434,21 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 8472093631010470848, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 39
+      objectReference: {fileID: 0}
+    - target: {fileID: 8472093631010470848, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -0.0000019073
+      objectReference: {fileID: 0}
     - target: {fileID: 8567899695125222573, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
       propertyPath: m_Name
       value: WEEK6
+      objectReference: {fileID: 0}
+    - target: {fileID: 8567899695125222573, guid: 86782981247b4344b97f2bc4cc71fd5d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -14526,7 +14561,7 @@ PrefabInstance:
     - target: {fileID: 5197884681317093979, guid: 4e452a7d7703b4c4b82bcae2793dc354, type: 3}
       propertyPath: notifBanyakC
       value: 
-      objectReference: {fileID: 615200326}
+      objectReference: {fileID: 0}
     - target: {fileID: 5197884681317093979, guid: 4e452a7d7703b4c4b82bcae2793dc354, type: 3}
       propertyPath: notifEmail1D
       value: 
@@ -15841,6 +15876,18 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 914244661}
     m_Modifications:
+    - target: {fileID: 933573234722783959, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -6444738031772479180, guid: 2f8139ad374b8ff47850894f9dde4e66, type: 3}
+    - target: {fileID: 2297628828287240030, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 1607188938541200142, guid: 0a0042b7523f264419e21ad423ea42eb, type: 3}
+    - target: {fileID: 2817330614572475898, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: -8041331676499472662, guid: a11c2308c1e85cf4c90dcd83a79e9e9a, type: 3}
     - target: {fileID: 5491512638316836490, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -15921,12 +15968,17 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5783325074939249983, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 7248689524527149526, guid: fc5163bb8834f8840b0d3bfe4b8626b4, type: 3}
     - target: {fileID: 7181900637224522916, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
       propertyPath: m_Name
       value: WEEK7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 2947285921559854255, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 64ae3a3ec2b7b034a973229d0b5c336b, type: 3}
